@@ -286,3 +286,7 @@ docker compose up -d --build
 | `FC_TZ` | `Europe/Oslo` | Tidssone |
 | `GM_INTERVAL` | `60` | Sekunder mellom henting av Fight club-status når dashbordet er åpent og live-strømmen er nede (med live: 3 ganger så lenge). Grensen på 20 forespørsler per 10 min gjelder uansett |
 | `GM_INTERVAL_IDLE` | `900` | Sekunder mellom henting av Fight club-status når dashbordet er lukket |
+
+## Lisens
+
+MIT, se [LICENSE](LICENSE). Du kan bruke, endre og dele koden fritt, så lenge lisensteksten følger med. Koden leveres som den er, uten garanti.

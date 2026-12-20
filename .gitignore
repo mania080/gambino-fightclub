@@ -1,0 +1,12 @@
+# Lokale data: kamper og innloggingen til spillet
+data/
+.venv/
+__pycache__/
+*.pyc
+
+# Lagrede spillsider med sesjon
+fightclub.html
+historikk.html
+*.har
+
+.claude/

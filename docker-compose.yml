@@ -1,0 +1,13 @@
+services:
+  fightclub:
+    build: .
+    container_name: fightclub
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./data:/data
+    environment:
+      - FC_TZ=Europe/Oslo
+      # Sett et passord hvis siden skal nås utenfor hjemmenettet (brukernavn kan være hva som helst):
+      - FC_PASSWORD=

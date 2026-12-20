@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fight club</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --steel: #1c242b;
+    --plate: #252f37;
+    --plate-2: #2e3943;
+    --line: #3a4652;
+    --chalk: #e9e5dc;
+    --dim: #93a0ab;
+    --gold: #d1a640;
+    --gold-deep: #8a6a1f;
+    --win: #58b578;
+    --loss: #d75a4f;
+    --cond: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --body: "Barlow", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--steel); }
+  body {
+    margin: 0; color: var(--chalk); font: 400 16px/1.5 var(--body);
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+  h2 { font: 600 22px/1.2 var(--cond); letter-spacing: .01em; margin: 0 0 12px; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .win { color: var(--win); } .loss { color: var(--loss); } .muted { color: var(--dim); }
+
+  /* ---------- toppen: rating + beltet ---------- */
+  .top { display: grid; grid-template-columns: auto 1fr; gap: 8px 32px; align-items: end; margin-bottom: 28px; }
+  .rating { font: 700 clamp(72px, 12vw, 120px)/.85 var(--cond); letter-spacing: -.02em; }
+  .rating small { display: block; font: 500 16px/1.3 var(--body); color: var(--dim); letter-spacing: 0; margin-top: 10px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 28px; justify-content: flex-end; font-size: 15px; }
+  .facts b { font: 600 24px/1 var(--cond); display: block; }
+  .xp { height: 4px; border-radius: 2px; background: #2c3640; margin-top: 5px; overflow: hidden; }
+  .xp i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .4s; }
+  #lvlBox[hidden] { display: none; }
+  .belt { grid-column: 1 / -1; position: relative; height: 64px; margin-top: 18px; }
+  .strap {
+    position: absolute; left: 0; right: 0; top: 18px; height: 22px; border-radius: 4px;
+    background: repeating-linear-gradient(90deg, #2b2016 0 2px, #33261a 2px 7px);
+    border: 1px solid #47361f;
+  }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px 0 0 3px;
+    background: linear-gradient(180deg, #e2bb58, var(--gold) 55%, var(--gold-deep)); transition: width .9s cubic-bezier(.2,.8,.2,1); }
+  .plate { position: absolute; top: 8px; width: 4px; height: 42px; background: var(--chalk); border-radius: 2px; transform: translateX(-2px); }
+  .plate span { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 600 15px/1 var(--cond); color: var(--dim); }
+  .plate.reached span { color: var(--gold); }
+  .marker { position: absolute; top: 0; transform: translateX(-50%); transition: left .9s cubic-bezier(.2,.8,.2,1);
+    font: 700 13px/1 var(--cond); background: var(--chalk); color: var(--steel); padding: 3px 6px; border-radius: 3px; }
+  .marker::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -4px; border: 4px solid transparent; border-top-color: var(--chalk); }
+  .ends { position: absolute; top: 46px; left: 0; right: 0; display: flex; justify-content: space-between; font: 500 13px/1 var(--cond); color: var(--dim); }
+
+  /* ---------- oppsett ---------- */
+  .topbar { display: flex; align-items: center; gap: 14px; margin: -10px 0 18px; font-size: 14px; }
+  .topbar .brand { font: 600 18px/1 var(--cond); letter-spacing: .02em; }
+  .topbar #liveTxt { margin-left: auto; }
+  .topbar #liveBtn { padding: 4px 10px; font-size: 13px; }
+  .topbar #liveBtn[hidden] { display: none; }
+  .navbtn { text-decoration: none; }
+  body.view-settings main > :not(.topbar):not(#settings):not(.log):not(#antibotBar) { display: none !important; }
+  body.view-settings #navBtn { display: none; }
+  .settings[hidden] { display: none; }
+  .ch h2.big { font-size: 32px; }
+  a.btn { text-decoration: none; color: var(--chalk); }
+  .setgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 28px; }
+  .setgrid > div { display: grid; gap: 6px; align-content: start; }
+  .setgrid p { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); }
+  .setgrid label, #setAlerts label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  @media (max-width: 700px) { .setgrid { grid-template-columns: 1fr 1fr; } }
+  .acct { display: flex; gap: 24px; flex-wrap: wrap; align-items: baseline; margin-bottom: 4px; }
+  .acct b { display: block; font: 600 26px/1.1 var(--cond); }
+  .acct small { color: var(--dim); font-size: 13px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px; align-items: start; }
+  .card { background: var(--plate); border-radius: 10px; padding: 16px 18px; margin-bottom: 20px; }
+  .card[hidden], [data-sec].off { display: none !important; }
+  .card .gm, .card details { background: var(--steel); }
+  .ch { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .ch h2 { margin: 0; font: 600 21px/1.2 var(--cond); }
+  .ch > span { font-size: 14px; color: var(--dim); }
+  .seg-btns { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .seg-btns button { all: unset; cursor: pointer; padding: 4px 10px; font-size: 13px; color: var(--dim); }
+  .seg-btns button + button { border-left: 1px solid var(--line); }
+  .seg-btns button[aria-pressed="true"] { background: var(--plate-2); color: var(--chalk); font-weight: 600; }
+  .seg-btns button:focus-visible { outline: 2px solid var(--gold); }
+  #auctions .xl li > span:last-child, #detective .xl li > span:last-child { white-space: nowrap; }
+  #detective .dpl { padding: 6px 0; border-bottom: 1px solid #2c3640; }
+  #detective .dpl:last-child { border-bottom: 0; padding-bottom: 0; }
+  #detective .dhd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  #detective .dhd b { font-size: 15px; }
+  #detective .drow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; line-height: 1.35; margin-top: 1px; }
+  #detective .drow > small { color: var(--dim); font-size: 12px; white-space: nowrap; }
+  #detective .drow small { color: var(--dim); }
+  #detective .dtag { font-style: normal; display: inline-block; min-width: 34px; margin-right: 4px; color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  .linkbtn { all: unset; cursor: pointer; color: var(--gold); text-transform: none; letter-spacing: 0; }
+  .linkbtn:focus-visible { outline: 2px solid var(--gold); }
+  .gopts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-bottom: 12px; font-size: 13px; color: var(--dim); }
+  .gopts > span { display: inline-flex; gap: 6px; align-items: center; }
+  .gsum { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 10px; }
+  .gsum b { display: block; font: 600 24px/1.1 var(--cond); }
+  .gsum small { color: var(--dim); font-size: 13px; }
+  .glist { list-style: none; margin: 0; padding: 0; }
+  .glist li { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid #2c3640; }
+  .glist li:last-child { border-bottom: 0; }
+  .glist .nm { font-weight: 600; }
+  .glist .ev { font: 600 18px/1 var(--cond); text-align: right; min-width: 52px; }
+  .glist .sub { grid-column: 1 / -1; font-size: 13px; color: var(--dim); }
+  .glist .p { font-size: 14px; color: var(--dim); text-align: right; }
+  .tag { font: 600 11px/1 var(--body); padding: 3px 6px; border-radius: 99px; margin-left: 6px; vertical-align: 2px; background: rgba(88,181,120,.18); color: var(--win); }
+  .tag { white-space: nowrap; display: inline-block; }
+  @media (max-width: 520px) { .topbar #liveTxt { display: none; } .topbar #liveBtn { margin-left: auto; } .topbar .gmenu { margin-left: auto; } }
+  .tag.r { background: rgba(214,170,74,.18); color: var(--gold); }
+  .chart { position: relative; height: 230px; }
+  .chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .chart .ax { font: 12px var(--body); fill: var(--dim); }
+  .chart .grid { stroke: #2f3a44; stroke-width: 1; }
+  .chart .ref { stroke: var(--dim); stroke-width: 1; stroke-dasharray: 4 4; }
+  .chart .reflab { font: 600 12px var(--cond); fill: var(--dim); }
+  .chart .line { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .area { fill: rgba(209,166,64,.10); }
+  .chart .cross { stroke: var(--dim); stroke-width: 1; }
+  .chart .dot { fill: var(--gold); stroke: var(--plate); stroke-width: 2; }
+  .tip { position: absolute; pointer-events: none; background: #1f2830; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font-size: 13px; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.4); transform: translate(-50%, -100%); margin-top: -10px; }
+  .tip b { font: 600 16px/1.1 var(--cond); }
+  .wk { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .wk b { display: block; font: 600 22px/1.1 var(--cond); font-variant-numeric: tabular-nums; }
+  .wk small { display: block; color: var(--dim); font-size: 13px; }
+  @media (max-width: 520px) { .wk { grid-template-columns: 1fr 1fr; } .chart { height: 190px; } }
+  .card { position: relative; }
+  .cardctl { display: inline-flex; gap: 4px; margin-left: 8px; }
+  .cardctl button { all: unset; cursor: pointer; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 6px; color: var(--dim); font-size: 15px; }
+  .cardctl button:hover, .cardctl button:focus-visible { background: var(--plate-2); color: var(--chalk); }
+  .cardctl .x { display: none; }
+  header.top { position: relative; }
+  .topctl { position: absolute; top: 0; right: 0; }
+  body.editing .cardctl .x { display: inline-block; }
+  .ch { position: relative; }
+  .ch { justify-content: flex-start; } .ch > h2 + * { margin-left: auto; }
+  .card.collapsed > :not(.ch) { display: none !important; }
+  .card.collapsed { padding-bottom: 4px; }
+  .card.collapsed .ch { margin-bottom: 8px; }
+  body.editing .card { outline: 1px dashed var(--line); outline-offset: 3px; }
+  body.editing [data-hk] { cursor: pointer; position: relative; }
+  body.editing [data-hk]:hover { outline: 1px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+  [data-hk].hid { opacity: .35; text-decoration: line-through; }
+  .editbar { position: sticky; top: 8px; z-index: 35; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; background: #2a2414; border: 1px solid var(--gold-deep); border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; }
+  .editbar[hidden], .hiddenbar[hidden] { display: none; }
+  .editbar #editDone { margin-left: auto; }
+  .editbar .presets { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; color: var(--dim); }
+  .hiddenbar { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; font-size: 14px; color: var(--dim); margin: 4px 0 20px; }
+  body.editing #editBtn { display: none; }
+  /* Motstander-tabellen tilpasser seg bredden på kortet: de minst viktige kolonnene faller bort først */
+  .s-opps { container: opps / inline-size; overflow-x: auto; }
+  @container opps (max-width: 640px) { .s-opps .c-form { display: none; } .s-opps th button { padding: 8px 4px; } .s-opps td { padding: 9px 4px; } }
+  @container opps (max-width: 540px) { .s-opps .c-n { display: none; } .s-opps .pct { font-size: 16px; } }
+  @container opps (max-width: 450px) { .s-opps .c-l20 { display: none; } }
+  @container opps (max-width: 370px) { .s-opps .c-st { display: none; } .s-opps table { font-size: 14px; } }
+  .board .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 20px; align-items: stretch; margin-bottom: 20px; }
+  .board .col { min-width: 0; display: flex; flex-direction: column; }
+  .board .col > .colfill { flex-grow: 1; margin-bottom: 0; }   /* nederste kort i hver kolonne fyller ut, så kolonnene slutter likt */
+  .board.measure .col > .colfill { flex-grow: 0; }
+  .board .card.wide, .board header.top { margin-bottom: 20px; }
+  body.editing [data-sec][draggable="true"] { cursor: grab; }
+  .dragging { opacity: .4; }
+  .drop-ph { height: 6px; border-radius: 3px; background: var(--gold); margin: -3px 0 17px; }
+  .cardctl .sz { display: none; font-size: 13px; }
+  body.editing .cardctl .sz { display: inline-block; }
+  .cardctl .mv { display: none; }
+  body.editing .cardctl .mv { display: inline-block; }
+  .kind { flex: none; font: 600 10.5px/1 var(--body); text-transform: uppercase; letter-spacing: .1em; padding: 4px 7px; border-radius: 4px; margin-right: 10px; align-self: center; }
+  .kind.game { color: #8fb3d9; background: rgba(110,160,215,.12); }
+  .kind.fc { color: var(--gold); background: rgba(212,170,80,.12); }
+  header.top > .kind { position: absolute; top: 0; left: 0; } header.top:has(> .kind) { padding-top: 30px; }
+  h2.group { font: 600 13px/1 var(--body); text-transform: uppercase; letter-spacing: .12em; color: var(--dim); margin: 10px 0 14px; display: flex; align-items: center; gap: 12px; }
+  h2.group + .top { margin-top: 6px; }
+  h2.group::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .cols2 { grid-template-columns: 1fr; gap: 0; } }
+  .bar2 { height: 8px; border-radius: 4px; background: var(--steel); overflow: hidden; margin: 6px 0 2px; }
+  .bar2 i { display: block; height: 100%; background: var(--gold); border-radius: 4px; }
+  .bar2.done i { background: var(--win); }
+  .prow { margin-bottom: 14px; }
+  .prow .t { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .prow .t b { font: 600 22px/1.1 var(--cond); }
+  .prow small, .muted-s { color: var(--dim); font-size: 13px; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 18px; }
+  .kv b { display: block; font: 600 21px/1.15 var(--cond); font-variant-numeric: tabular-nums; }
+  .kv small { display: block; color: var(--dim); font-size: 13px; }
+  .alist { list-style: none; margin: 0; padding: 0; }
+  .alist li { padding: 8px 0; border-bottom: 1px solid #2c3640; }
+  .alist li:last-child { border-bottom: 0; }
+  .alist .t { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+  .alist .t span:last-child { color: var(--dim); white-space: nowrap; }
+  .alist .d { font-size: 13px; color: var(--dim); }
+  .acats { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 18px; padding: 8px 0 12px; }
+  .acats div { font-size: 14px; }
+  .acats .t { display: flex; justify-content: space-between; }
+  details.req { background: none; padding: 0; margin-top: 4px; }
+  details.req summary { padding: 2px 0; font-size: 13px; color: var(--gold); font-weight: 500; }
+  details.req p { margin: 4px 0; font-size: 13px; }
+  details.req a { color: var(--gold); }
+  .pick { display: grid; grid-template-columns: 1fr auto; gap: 6px 20px; align-items: center; }
+  .pick .who { font: 700 34px/1.05 var(--cond); }
+  .pick .ev { font: 700 34px/1 var(--cond); text-align: right; }
+  .pick .why { grid-column: 1 / -1; color: var(--dim); font-size: 14px; }
+  .pickcard.go { border: 1px solid var(--win); box-shadow: 0 0 0 3px rgba(88,181,120,.12); }
+  .pickcard .alts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .pickcard .alt { padding: 6px 10px; border-radius: 6px; background: var(--steel); border: 1px solid var(--line); font-size: 14px; }
+  .pickcard .alt.bad { border-color: rgba(215,90,79,.75); }
+  .fcnick { font-size: .85em; }
+  @media (max-width: 520px) { .fcnick { display: none; } }
+  .xl { list-style: none; margin: 0; padding: 0; }
+  .xl li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid #2c3640; font-size: 15px; }
+  .xl li:last-child { border-bottom: 0; }
+  .xl li > span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .xl small { color: var(--dim); font-size: 13px; }
+  .me-row { color: var(--gold); font-weight: 600; }
+  .lowwear .bar2 i { background: var(--loss); }
+  .hubid { font: 600 12px/1 ui-monospace, monospace; color: var(--dim); background: var(--steel); padding: 2px 5px; border-radius: 4px; margin-right: 2px; }
+  .pri { font: 600 12px/1 var(--body); padding: 4px 8px; border-radius: 99px; white-space: nowrap; background: var(--steel); color: var(--dim); }
+  .pri1 { background: rgba(215,90,79,.2); color: #ff8a7e; } .pri2 { background: rgba(230,140,60,.2); color: #f2a65a; }
+  .pri3 { background: rgba(212,170,80,.18); color: var(--gold); }
+  .glabel { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); margin: 12px 0 2px; }
+
+  .kbd { font: 600 13px/1 var(--body); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 2px 6px; color: var(--chalk); }
+
+  .log { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; position: fixed; right: 18px; bottom: 18px; z-index: 30; width: min(420px, calc(100vw - 36px)); }
+  .log li { box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+  .log li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 8px; background: var(--plate); border-left: 4px solid var(--line); }
+  .log li.ok-win { border-left-color: var(--win); } .log li.ok-loss { border-left-color: var(--loss); }
+  .log li.warn { border-left-color: var(--gold); }
+  .log li p { margin: 0; }
+  .btn { background: var(--plate-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: var(--dim); }
+  .btn.primary { background: var(--gold); color: #1d1606; border-color: var(--gold); font-weight: 600; }
+
+  .game { display: grid; gap: 12px; }
+  .game[hidden] { display: none; }
+
+  .gstats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+  .gstats b { display: block; font: 600 22px/1.1 var(--cond); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .gstats small { color: var(--dim); font-size: 13px; }
+  .gacts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gact { padding: 6px 10px; border-radius: 6px; background: var(--steel); border: 1px solid var(--line); font-size: 14px; }
+  .gact b { font-weight: 600; margin-left: 6px; }
+  .gact.on { border-color: var(--win); } .gact.on b { color: var(--win); }
+  .gact.bad { border-color: var(--loss); } .gact.bad b { color: var(--loss); }
+  .gact.wait { border-color: rgba(215,90,79,.75); }
+  .game .ch { margin-bottom: 0; }
+  .gmenu { position: relative; }
+  details.gmenu { background: none; padding: 0; border-radius: 0; }
+  .gmenu summary { padding: 4px 10px; font-weight: 500; }
+  .gmenu summary { cursor: pointer; list-style: none; padding: 3px 9px; border: 1px solid var(--line, #3a4652); border-radius: 6px; color: var(--ink, #ddd); }
+  .gmenu summary::-webkit-details-marker { display: none; }
+  .gmenu > div { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; background: #1f2830; border: 1px solid #3a4652; border-radius: 8px;
+    padding: 12px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.4); display: grid; grid-template-columns: repeat(3, auto); gap: 4px 22px; font-size: 14px; }
+  .gmenu > div > div { display: grid; gap: 5px; align-content: start; }
+  .gmenu > div p { white-space: nowrap; }
+  @media (max-width: 640px) { .gmenu > div { grid-template-columns: 1fr 1fr; } }
+  .gmenu > div p { margin: 6px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--dim); }
+  .gmenu > div p:first-child { margin-top: 0; }
+  .gmenu label { display: flex; gap: 8px; align-items: center; cursor: pointer; color: var(--ink, #ddd); white-space: nowrap; }
+  .gact small { color: var(--dim); margin-left: 4px; }
+  .galerts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .galert { padding: 6px 10px; border-radius: 6px; font-size: 14px; background: rgba(214,170,74,.14); color: var(--gold); }
+  .galert.bad { background: rgba(215,90,79,.16); color: var(--loss); }
+  .galert.go { background: rgba(88,181,120,.18); color: var(--win); font-size: 16px; padding: 10px 14px; flex-basis: 100%; }
+  .galert.go a { color: var(--win); font-weight: 700; margin-left: 8px; }
+  .galert.go small { color: var(--dim); }
+  @media (max-width: 860px) { .gstats { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 520px) { .gstats { grid-template-columns: 1fr 1fr; } }
+
+  .daygrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .daygrid div { min-width: 0; }
+  .daygrid b { display: block; font: 600 22px/1.1 var(--cond); font-variant-numeric: tabular-nums; }
+  .daygrid small { display: block; color: var(--dim); font-size: 13px; line-height: 1.35; }
+  .daygrid .ready { color: var(--win); }
+  .alerts-toggle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; font-size: 14px; color: var(--dim); }
+  .alerts-toggle label { display: flex; align-items: center; gap: 6px; color: var(--chalk); }
+  .alerts-toggle .btn { font-size: 13px; padding: 4px 10px; }
+  @media (max-width: 520px) { .daygrid { grid-template-columns: 1fr 1fr; } }
+
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { text-align: right; font-weight: 500; color: var(--dim); padding: 0; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th button { all: unset; cursor: pointer; padding: 8px 6px; display: block; text-align: inherit; }
+  th button:focus-visible { outline: 2px solid var(--gold); }
+  th[aria-sort] button { color: var(--chalk); }
+  td { padding: 9px 6px; text-align: right; border-bottom: 1px solid #2c3640; font-variant-numeric: tabular-nums; }
+  td.name { font-weight: 600; white-space: nowrap; }
+  th, td { white-space: nowrap; }
+  tr.few td { color: var(--dim); }
+  .pct { font: 600 18px/1 var(--cond); }
+  .form { display: inline-flex; gap: 3px; vertical-align: middle; }
+  .form i { width: 8px; height: 8px; border-radius: 50%; background: var(--loss); }
+  .form i.s { background: var(--win); }
+
+  .recent { list-style: none; margin: 0; padding: 0; }
+  .recent li { display: grid; grid-template-columns: 92px 1fr auto auto 28px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid #2c3640; font-size: 15px; }
+  .recent time { color: var(--dim); font-variant-numeric: tabular-nums; font-size: 14px; }
+  .pill { font: 600 13px/1 var(--body); padding: 4px 8px; border-radius: 99px; }
+  .pill.s { background: rgba(88,181,120,.16); color: var(--win); } .pill.t { background: rgba(215,90,79,.16); color: var(--loss); }
+  .rc { font: 600 17px/1 var(--cond); text-align: right; min-width: 32px; font-variant-numeric: tabular-nums; }
+  .del { all: unset; cursor: pointer; color: var(--dim); text-align: center; border-radius: 4px; line-height: 24px; }
+  .del:hover { color: var(--loss); }
+  .h2row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .chip { all: unset; cursor: pointer; font-size: 14px; padding: 4px 10px; border-radius: 99px; background: var(--plate); color: var(--chalk); }
+  .chip:hover, .chip:focus-visible { outline: 1px solid var(--gold); }
+  .more { all: unset; cursor: pointer; display: block; width: 100%; text-align: center; padding: 10px 0; margin-top: 6px; color: var(--gold); font-weight: 500; }
+  .more:focus-visible { outline: 2px solid var(--gold); }
+  .more[hidden] { display: none; }
+  .gm { border-radius: 8px; padding: 12px 16px; margin: 12px 0; display: grid; gap: 10px; }
+  .gm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .gm-head b { font: 600 18px/1.2 var(--cond); }
+  .gm-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--dim); margin-right: 6px; vertical-align: middle; }
+  .gm-dot.on { background: var(--win); } .gm-dot.err { background: var(--loss); }
+  .gm-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .gm-err { margin: 0; color: var(--loss); font-size: 14px; }
+  .gm ol { margin: 0; padding-left: 20px; font-size: 14px; color: var(--dim); display: grid; gap: 4px; }
+  .gm textarea { width: 100%; min-height: 90px; box-sizing: border-box; background: var(--steel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; color: var(--chalk); font: 13px/1.4 ui-monospace, monospace; }
+  .gm[hidden] { display: none; }
+  /* Antibot-vakt: rødt felt øverst på alle sider når appen har stoppet all henting fra spillet */
+  .abar { position: sticky; top: 0; z-index: 60; margin: 0 0 12px; padding: 12px 16px; border-radius: 8px; display: grid; gap: 8px;
+    background: #4f1914; border: 2px solid var(--loss); color: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+  .abar b { font: 700 19px/1.2 var(--cond); letter-spacing: .02em; }
+  .abar p { margin: 0; font-size: 14px; line-height: 1.45; }
+  .abar.warn { background: #463711; border-color: #d9a441; }
+  .abar.warn b { font-size: 17px; }
+  .abar[hidden] { display: none; }
+  #opps tr { cursor: pointer; }
+  #opps tr:hover td, #opps tr.sel td { background: rgba(255,255,255,.04); }
+  tfoot td { border-top: 2px solid var(--line); font-weight: 600; }
+
+  details { background: var(--plate); border-radius: 8px; padding: 4px 16px; }
+  summary { cursor: pointer; padding: 10px 0; font-weight: 500; }
+  .seg { display: flex; gap: 8px; }
+  .seg label { display: flex; align-items: center; gap: 6px; color: var(--chalk); font-size: 15px; }
+  footer { margin-top: 12px; font-size: 14px; color: var(--dim); }
+  footer a { color: var(--dim); }
+
+  .touch { display: none; }
+  @media (pointer: coarse) { .touch { display: inline; } .keys { display: none; } }
+  @media (max-width: 860px) {
+    .cols { display: flex; flex-direction: column; gap: 0; }
+    .cols > div { display: contents; }
+    .cols section { width: 100%; }
+    .s-goal { order: 1; } .s-week { order: 1; } .s-today { order: 2; } .s-opps { order: 3; } .s-recent { order: 4; }
+    .top { grid-template-columns: 1fr; }
+    .facts { justify-content: flex-start; }
+  }
+  @media (max-width: 520px) {
+    .recent li { grid-template-columns: 84px 1fr auto 28px; }
+    .recent time { white-space: nowrap; font-size: 13px; }
+    .recent .meth { display: none; }
+    .hide-s { display: none; }
+    }
+  @media (prefers-reduced-motion: reduce) { .fill, .marker { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="antibotBar" class="abar" role="alert" hidden></div>
+  <nav class="topbar">
+    <span class="brand">Gambino Mafia <span class="muted" id="who"></span></span>
+    <span class="muted" id="liveTxt"></span>
+    <button class="btn" id="liveBtn" type="button" hidden></button>
+    <button class="btn" id="editBtn" type="button" title="Velg hva som vises rett på siden">Tilpass</button>
+    <a class="btn navbtn" id="navBtn" href="#innstillinger">Innstillinger</a>
+  </nav>
+
+  <div id="settings" class="settings" hidden>
+    <div class="ch"><h2 class="big">Innstillinger</h2><a class="btn" href="#">← Tilbake til oversikten</a></div>
+    <section class="card">
+      <div class="ch"><h2>Konto</h2><span>Én konto om gangen, for hele serveren</span></div>
+      <div id="acct"></div>
+      <section class="gm" id="gm" aria-live="polite"></section>
+    </section>
+    <section class="card">
+      <div class="ch"><h2>Hva denne nettleseren viser</h2><span>Lagres bare i denne nettleseren</span></div>
+      <div class="setgrid" id="setView"></div>
+      <p style="margin:14px 0 0"><a class="btn" href="/api/export.csv" style="text-decoration:none">Last ned alle kamper (CSV)</a> <button class="btn" type="button" id="resetView">Tilbakestill visningen</button>
+        <span class="muted" style="font-size:14px;margin-left:10px">Du kan også trykke «Tilpass» på oversikten og skjule ting rett der.</span></p>
+    </section>
+    <section class="card">
+      <div class="ch"><h2>Varsler</h2><span>Lyd og blinkende fanetittel i denne nettleseren</span></div>
+      <div id="setAlerts"></div>
+    </section>
+  </div>
+
+  <section class="card welcome" id="welcome" hidden>
+    <div class="ch"><h2>Kom i gang</h2></div>
+    <p style="margin:0 0 12px">Koble siden til din egen Gambino Mafia-konto, så hentes kampene, ratingen og resten av spillet live. Innloggingen lagres bare på denne maskinen.</p>
+    <a class="btn primary" href="#innstillinger">Koble til kontoen din</a>
+  </section>
+
+  <div class="editbar" id="editBar" hidden>
+    <b>Tilpass siden</b>
+    <span>Dra kortene dit du vil ha dem, eller bruk <b>↑ ↓</b>. <b>⇤⇥</b> gjør et kort bredt eller smalt; smale kort fordeles i to kolonner uten tomrom. <b>×</b> skjuler et kort og <b>▾</b> feller det sammen. Trykk på et tall eller merke for å skru det av eller på.</span>
+    <span class="presets">Ferdige oppsett: <button class="chip" data-preset="all">Alt</button><button class="chip" data-preset="compact">Kompakt</button><button class="chip" data-preset="fc">Bare Fight club</button><button class="chip" data-preset="game">Bare spillet</button></span>
+    <button class="btn primary" type="button" id="editDone">Ferdig</button>
+  </div>
+<div class="board" id="board">
+    <section class="card game" id="gameBox" data-sec="now" hidden aria-live="polite"></section>
+    <section class="card" id="profile" data-sec="profile" hidden></section>
+    <section class="card" id="ach" data-sec="ach" hidden></section>
+    <section class="card" id="stats" data-sec="stats" hidden></section>
+    <section class="card" id="econ" data-sec="econ" hidden></section>
+    <section class="card" id="auctions" data-sec="auctions" hidden></section>
+    <section class="card" id="detective" data-sec="detective" hidden></section>
+    <section class="card" id="season" data-sec="season" hidden></section>
+    <section class="card" id="luck" data-sec="luck" hidden></section>
+    <section class="card" id="gear" data-sec="gear" hidden></section>
+    <section class="card" id="notices" data-sec="notices" hidden></section>
+    <section class="card" id="nFamily" data-sec="nfamily" hidden></section>
+    <section class="card" id="nDiscuss" data-sec="ndiscuss" hidden></section>
+    <section class="card" id="nTest" data-sec="ntest" hidden></section>
+    <section class="card pickcard" id="pick" data-sec="pick" hidden></section>
+    <header class="top" data-sec="fchead">
+    <div class="rating" id="rating">–<small id="league">Henter …</small></div>
+    <div class="facts">
+      <div id="lvlBox" hidden><b id="lvl">–</b><span id="lvlSub">level</span><div class="xp" id="xpBar"><i id="xpFill"></i></div></div>
+      <div><b id="today">–</b>i dag</div>
+      <div><b id="streak">–</b><span id="streakLabel">på rad</span></div>
+      <div><b id="total">–</b>totalt</div>
+    </div>
+    <div class="belt" aria-hidden="true">
+      <div class="strap"><div class="fill" id="fill"></div></div>
+      <div class="plate" id="plateProff"><span>Proff 580</span></div>
+      <div class="plate" id="plateMester"><span>Mester 700</span></div>
+      <div class="marker" id="marker">–</div>
+      <div class="ends"><span>500</span><span>760</span></div>
+    </div>
+  </header>
+    <section class="card s-chart" id="chartBox" data-sec="chart">
+    <div class="ch"><h2>Rating over tid</h2><span id="chartOpts"></span></div>
+    <div class="chart" id="chart"></div>
+  </section>
+    <section class="card s-goal" id="goal" data-sec="goal"></section>
+    <section class="card s-week" id="week" data-sec="week"></section>
+    <section class="card daybox s-today" id="todayBox" data-sec="today" hidden></section>
+    <section class="card s-recent" data-sec="recent">
+        <div class="ch"><h2 id="recentTitle">Siste kamper</h2><span id="recentFilter"></span></div>
+        <ul class="recent" id="recent"></ul>
+      </section>
+    <section class="card s-opps" data-sec="opps">
+        <div class="ch"><h2>Motstandere</h2><span class="muted">Trykk på en for å se kampene</span></div>
+        <table>
+          <thead><tr id="thead"></tr></thead>
+          <tbody id="opps"></tbody>
+          <tfoot id="oppsTotal"></tfoot>
+        </table>
+      </section>
+</div>
+  <div class="hiddenbar" id="hiddenBar" hidden></div>
+  <ul class="log" id="log" aria-live="polite"></ul>
+</main>
+
+<script>
+// Bytt innhold bare når HTML-en faktisk er endret, så kort som ikke har nye tall får stå i fred (ingen blinking).
+function put(el, html) { if (!el || el._h === html) return; el._h = html; el.innerHTML = html; }
+
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('nb-NO');
+const pct = v => v == null ? '–' : Math.round(v * 100) + ' %';
+const sign = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + nf.format(Math.abs(v));
+const sign1 = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtTs = ts => { const [d, t] = ts.split(' '); const [y, m, dd] = d.split('-'); return `${dd}.${m} ${t}`; };
+const methodText = m => ({KO: 'KO', Poeng: 'på poeng', Submission: 'submission'})[m] || '';
+let state = null;
+let lastProfSig = '';
+let sort = {key: 'pct', dir: -1};
+let oppFilter = null;
+let recentN = Number(localStorage.getItem('recentN') ?? 20);   // 0 = alle
+const RECENT_OPTS = [10, 20, 30, 50, 100, 0];
+
+const COLS = [
+  {key: 'name', label: 'Motstander'},
+  {key: 'fights', label: 'Kamper', cls: 'c-n'},
+  {key: 'wins', label: 'S–T', cls: 'c-st'},
+  {key: 'pct', label: 'Seier %'},
+  {key: 'last20', label: 'Siste 20', cls: 'c-l20'},
+  {key: 'per_fight', label: 'Rating/kamp', cls: 'c-rk'},
+  {key: 'form', label: 'Form', cls: 'c-form', nosort: true},
+];
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Noe gikk galt (' + r.status + ').');
+  return j;
+}
+
+function render(s) {
+  state = s;
+  // toppen
+  const r = s.rating;
+  $('rating').firstChild.nodeValue = r ?? '–';
+  $('league').textContent = r == null ? (s.gm?.connected ? 'Henter fra spillet …' : 'Koble til spillet under Innstillinger')
+    : s.next_league ? `${s.league}, ${s.next_league.needed} til ${s.next_league.name}` : 'Mester';
+  put($('today'), `<span class="win">${s.today.wins}</span>–<span class="loss">${s.today.losses}</span>`);
+  $('streak').textContent = Math.abs(s.streak) || '–';
+  $('streak').className = s.streak > 0 ? 'win' : s.streak < 0 ? 'loss' : '';
+  $('streakLabel').textContent = s.streak < 0 ? 'tap på rad' : Math.abs(s.streak) === 1 ? 'seier på rad' : 'seire på rad';
+  $('total').textContent = `${s.total.wins}–${s.total.losses}`;
+  const lo = 500, hi = 760, pos = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)) + '%';
+  $('plateProff').style.left = pos(580); $('plateMester').style.left = pos(700);
+  $('plateProff').classList.toggle('reached', r >= 580); $('plateMester').classList.toggle('reached', r >= 700);
+  $('fill').style.width = r == null ? '0' : pos(r);
+  $('marker').style.left = r == null ? '0' : pos(r);
+  $('marker').textContent = r ?? '–';
+
+  $('welcome').hidden = !!(s.gm?.connected || s.total.fights);
+  renderTable();
+  renderGoal();
+  renderPick();
+  renderChart();
+  renderWeek();
+  applySections();
+  const gmUser = s.gm?.game?.profile?.user?.name, fcNick = s.gm?.fighter?.nick;
+  put($('who'), (gmUser ? '· ' + esc(gmUser) : '') + (fcNick && fcNick !== gmUser ? ` <span class="fcnick" title="Navnet ditt i Fight club">· FC: ${esc(fcNick)}</span>` : ''));
+  const g = s.gm;
+  renderAntibot(g);
+  put($('liveTxt'), !g || !g.connected ? 'ikke koblet til spillet' : g.antibot ? '<b class="loss">⚠ ANTIBOT – alt stoppet</b>'
+    : g.paused ? '<span class="loss">all henting stoppet</span>'
+    : g.live_off ? 'live av'
+    : g.live === 'live' ? '<b class="win">● LIVE</b> fra gambinomafia.no' : 'kobler til spillet …');
+  renderLiveBtn(g);
+
+  // siste kamper
+  renderRecent();
+  renderLevel(s.gm?.fighter);
+  renderGame(s.gm?.game);
+  const prof = s.gm?.game?.profile ? {...s.gm.game.profile, faq_sections: s.gm.game.faq || null} : null;
+  if (JSON.stringify(prof || null) !== lastProfSig) {
+    lastProfSig = JSON.stringify(prof || null);
+    const openD = [...document.querySelectorAll('#ach details')].map(d => d.open);
+    renderProfile(prof); renderStats(prof); renderAch(prof);
+    document.querySelectorAll('#ach details').forEach((d, i) => { if (openD[i]) d.open = true; });
+  }
+  renderToday(s.gm?.fighter);
+  if (document.activeElement?.id !== 'gmCurl') renderGm(s.gm);
+  if (location.hash === '#innstillinger') { renderAccount(); renderAlerts(); }
+
+}
+
+function renderRecent() {
+  const all = oppFilter ? state.recent.filter(f => f.opponent === oppFilter) : state.recent;
+  const list = oppFilter || !recentN ? all : all.slice(0, recentN);
+  if (oppFilter) {
+    const w = all.filter(f => f.result === 'Seier').length;
+    $('recentTitle').textContent = `Mot ${oppFilter}`;
+    put($('recentFilter'), `<span class="muted">${w}–${all.length - w}, ${pct(all.length ? w / all.length : null)}</span> <button class="chip" id="clearFilter" type="button">Vis alle motstandere ×</button>`);
+  } else {
+    $('recentTitle').textContent = 'Siste kamper';
+    put($('recentFilter'), `<span class="seg-btns" role="group" aria-label="Antall kamper">${RECENT_OPTS.map(n => `<button type="button" data-rn="${n}" aria-pressed="${recentN === n}">${n || 'Alle'}</button>`).join('')}</span>`);
+  }
+  put($('recent'), list.map(f => `<li>
+      <time>${fmtTs(f.ts)}</time>
+      <span>${esc(f.opponent)}</span>
+      <span class="meth muted">${methodText(f.method)}</span>
+      <span class="rc ${f.result === 'Seier' ? 'win' : 'loss'}">${f.rating == null ? (f.result === 'Seier' ? 'S' : 'T') : sign(f.rating)}</span>
+      <button class="del" data-id="${f.id}" aria-label="Slett kampen mot ${esc(f.opponent)} ${fmtTs(f.ts)}" title="Slett">×</button>
+    </li>`).join('') || '<li class="muted">Ingen kamper ennå.</li>');
+}
+
+function renderTable() {
+  put($('thead'), COLS.map(c => {
+    const active = sort.key === c.key;
+    const aria = active ? ` aria-sort="${sort.dir < 0 ? 'descending' : 'ascending'}"` : '';
+    const inner = c.nosort ? c.label : `<button data-k="${c.key}">${c.label}${active ? (sort.dir < 0 ? ' ↓' : ' ↑') : ''}</button>`;
+    return `<th class="${c.cls || ''}"${aria}>${c.nosort ? `<span style="display:block;padding:8px 6px">${inner}</span>` : inner}</th>`;
+  }).join(''));
+  const rows = [...state.opponents].sort((a, b) => {
+    if ((a.fights >= 5) !== (b.fights >= 5)) return a.fights >= 5 ? -1 : 1;
+    const x = a[sort.key], y = b[sort.key];
+    if (sort.key === 'name') return sort.dir * x.localeCompare(y, 'nb');
+    return sort.dir * ((x ?? -1e9) - (y ?? -1e9));
+  });
+  const tone = v => v >= .55 ? 'win' : v <= .45 ? 'loss' : '';
+  put($('opps'), rows.map(o => `<tr class="${o.fights < 5 ? 'few' : ''}${o.name === oppFilter ? ' sel' : ''}" data-name="${esc(o.name)}" title="Vis alle kamper mot ${esc(o.name)}">
+      <td class="name">${esc(o.name)}</td>
+      <td class="c-n">${o.fights}</td>
+      <td class="c-st">${o.wins}–${o.losses}</td>
+      <td><span class="pct ${tone(o.pct)}">${pct(o.pct)}</span></td>
+      <td class="c-l20"><span class="pct ${tone(o.last20)}">${pct(o.last20)}</span></td>
+      <td class="c-rk ${o.per_fight > 0 ? 'win' : o.per_fight < 0 ? 'loss' : ''}">${sign1(o.per_fight)}</td>
+      <td class="c-form"><span class="form" aria-label="Siste fem: ${o.form}">${[...o.form].map(c => `<i class="${c === 'S' ? 's' : ''}"></i>`).join('')}</span></td>
+    </tr>`).join(''));
+  const t = state.total;
+  put($('oppsTotal'), `<tr>
+      <td class="name">Alle (${rows.length})</td>
+      <td class="c-n">${t.fights}</td>
+      <td class="c-st">${t.wins}–${t.losses}</td>
+      <td><span class="pct ${tone(t.pct)}">${pct(t.pct)}</span></td>
+      <td class="c-l20"></td>
+      <td class="c-rk ${t.per_fight > 0 ? 'win' : t.per_fight < 0 ? 'loss' : ''}">${sign1(t.per_fight)}</td>
+      <td class="c-form"></td>
+    </tr>`);
+}
+
+$('opps').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-name]'); if (!tr) return;
+  const n = tr.dataset.name;
+  oppFilter = oppFilter === n ? null : n;
+  renderTable(); renderRecent();
+  if (oppFilter) document.querySelector('.s-recent').scrollIntoView({behavior: 'smooth', block: 'start'});
+});
+$('recentFilter').addEventListener('click', e => {
+  const rn = e.target.closest('[data-rn]');
+  if (rn) { recentN = Number(rn.dataset.rn); localStorage.setItem('recentN', recentN); return renderRecent(); }
+  if (!e.target.closest('#clearFilter')) return;
+  oppFilter = null; renderTable(); renderRecent();
+});
+
+$('thead').addEventListener('click', e => {
+  const k = e.target.closest('button')?.dataset.k; if (!k) return;
+  sort = sort.key === k ? {key: k, dir: -sort.dir} : {key: k, dir: k === 'name' ? 1 : -1};
+  renderTable();
+});
+
+// ---------- Spillet: rank, level, statistikk og achievements (fra «Min side») ----------
+const numOf = v => v == null ? null : Number(String(v).replace(/[^\d]/g, '')) || 0;
+const bar = (pct, done) => `<div class="bar2 ${done ? 'done' : ''}"><i style="width:${Math.max(0, Math.min(100, pct || 0)).toFixed(1)}%"></i></div>`;
+function renderProfile(p) {
+  $('profile').hidden = !p;
+  if (!p) return;
+  const fam = p.family || {}, info = p.info || {};
+  const rp = p.rank_exp ? p.rank_exp[0] / p.rank_exp[1] * 100 : null, lp = p.level_exp ? p.level_exp[0] / p.level_exp[1] * 100 : null;
+  put($('profile'), `<div class="ch"><h2>Rank og level</h2><span>${p.rank_no ? `rank ${p.rank_no} av ${p.rank_total}` : ''}</span></div>
+    ${p.rank ? hk('p:rank', `<div class="prow"><div class="t"><b>${esc(p.rank)}</b><small>${p.next_rank ? 'neste: ' + esc(p.next_rank) : ''}</small></div>
+      ${rp != null ? bar(rp) + `<small>${nf.format(p.rank_exp[0])} / ${nf.format(p.rank_exp[1])} EXP · ${rp.toFixed(1).replace('.', ',')} %</small>` : ''}</div>`) : ''}
+    ${p.level_next ? hk('p:level', `<div class="prow"><div class="t"><b>Level ${p.level_next - 1}</b><small>til level ${p.level_next}</small></div>
+      ${bar(lp)}<small>${nf.format(p.level_exp[0])} / ${nf.format(p.level_exp[1])} EXP · ${nf.format(p.level_exp[1] - p.level_exp[0])} igjen</small></div>`) : ''}
+    <div class="kv">
+      ${p.exp_today != null ? hk('p:exp', `<div><b class="${p.exp_today > 0 ? 'win' : ''}">+${nf.format(p.exp_today)}</b><small>EXP i dag</small></div>`) : ''}
+      ${info['Spillerplassering'] ? hk('p:place', `<div><b>#${esc(info['Spillerplassering'])}</b><small>spillerplassering</small></div>`) : ''}
+      ${info['Pengeplassering'] ? hk('p:money', `<div><b>#${esc(info['Pengeplassering'])}</b><small>pengeplassering</small></div>`) : ''}
+      ${hk('p:bonus', (() => {
+        const pl = p.daily_bonus_play, mins = x => x >= 3600 ? `${Math.floor(x / 3600)} t ${Math.floor(x % 3600 / 60)} m` : `${Math.floor(x / 60)} m`;
+        const ready = p.daily_bonus_ready ?? (!p.daily_bonus_used && !pl);
+        const txt = p.daily_bonus_used ? 'Brukt' : ready ? 'Klar!' : pl ? `${mins(Math.max(0, pl[1] - pl[0]))} igjen` : 'Ikke klar';
+        const sub = pl && !p.daily_bonus_used && !ready ? `daglig bonus · spilt ${mins(pl[0])} av ${mins(pl[1])}` : 'daglig bonus';
+        return `<div><b class="${ready ? 'win' : 'muted'}">${txt}</b><small>${sub}</small></div>`;
+      })())}
+      ${fam['Medlem av'] ? hk('p:family', `<div style="grid-column:span 2"><b>${esc(fam['Medlem av'])}</b><small>${esc(fam['Stilling'] || '')}${fam['Medlemmer (a/tot)'] ? ' · ' + esc(fam['Medlemmer (a/tot)']) + ' medlemmer' : ''}</small></div>`) : ''}
+    </div>`);
+}
+function renderStats(p) {
+  const info = p && p.info;
+  $('stats').hidden = !info || !Object.keys(info).length;
+  if ($('stats').hidden) return;
+  const vm = k => { const m = String(info[k] || '').match(/([\d\s]+)\/([\d\s]+)/); if (!m) return null; const v = numOf(m[1]), t = numOf(m[2]); return [v, t]; };
+  const tile = (val, label, sub) => hk('tile:' + label, `<div><b>${val}</b><small>${label}${sub ? ' · ' + sub : ''}</small></div>`);
+  const rate = (a, b) => a + b ? Math.round(a / (a + b) * 100) + ' % vellykket' : '';
+  const out = [];
+  const kr = vm('Kriminalitet (v/m)'), bt = vm('Biltyveri (v/m)'), fc = vm('Fight club (v/t)');
+  if (kr) out.push(tile(nf.format(kr[0]), 'kriminaliteter', rate(kr[0], kr[1])));
+  if (bt) out.push(tile(nf.format(bt[0]), 'biltyverier', rate(bt[0], bt[1])));
+  if (info['Utpressinger (v)']) out.push(tile(esc(info['Utpressinger (v)']), 'utpressinger'));
+  if (fc) out.push(tile(`${nf.format(fc[0])}–${nf.format(fc[1])}`, 'Fight club', Math.round(fc[0] / (fc[0] + fc[1]) * 100) + ' % seier'));
+  if (info['Drap']) out.push(tile(esc(info['Drap']), 'drap', info['Blitt drept'] ? 'drept ' + esc(info['Blitt drept']) + ' ganger' : ''));
+  if (info['Ant. ganger i fengsel']) out.push(tile(esc(info['Ant. ganger i fengsel']), 'ganger i fengsel', info['Ant. betalt ut i fengsel'] ? esc(info['Ant. betalt ut i fengsel']) + ' betalt ut' : ''));
+  if (info['Ant. utbrytninger i fengsel']) out.push(tile(esc(info['Ant. utbrytninger i fengsel']), 'utbrytninger', info['Penger brukt på utbryting'] ? money(numOf(info['Penger brukt på utbryting'])) + ' brukt' : ''));
+  if (info['Lotto vinn']) out.push(tile(esc(info['Lotto vinn']), 'lottogevinster'));
+  if (info['5-korts poker (tot)']) out.push(tile(esc(info['5-korts poker (tot)']), '5-korts poker'));
+  if (info['Spilletid idag']) out.push(tile(esc(info['Spilletid idag'].replace(/ \d+ s$/, '')), 'spilletid i dag'));
+  if (info['Spilletid totalt']) out.push(tile(esc(info['Spilletid totalt'].replace(/ \d+ m \d+ s$/, '')), 'spilletid totalt'));
+  if (info['Sidevisninger']) out.push(tile(esc(info['Sidevisninger']), 'sidevisninger'));
+  if (info['Banksikringstatus']) out.push(tile(esc(info['Banksikringstatus'].replace(/^Aktiv til\s*:\s*/, '')), 'banksikring aktiv til'));
+  if (info['Registrert']) out.push(tile(esc(info['Registrert'].split(' ')[0]), 'registrert'));
+  put($('stats'), `<div class="ch"><h2>Statistikk</h2><span>fra Min side i spillet</span></div><div class="kv">${out.join('')}</div>`);
+}
+let achN = Number(localStorage.getItem('achN') || 6);
+document.addEventListener('click', e => { const b = e.target.closest('[data-achn]'); if (!b) return;
+  achN = Number(b.dataset.achn); localStorage.setItem('achN', achN); renderAch(curProf()); });
+// «Enklest å gjennomføre»: grovt anslag på tid igjen per mål. Minutter per enhet; ventetider lært fra «Min side».
+let achView = localStorage.getItem('achView') || 'easy';
+const cdSeen = JSON.parse(localStorage.getItem('cdSeen') || '{}');   // lengste ventetid sett per handling (sek)
+const cdMin = (label, dflt) => Math.max(cdSeen[label] || 0, dflt) / 60;
+const ACH_RULES = [
+  // [kategorinavn (regex), hvordan, minutter per enhet (tall eller funksjon), enhet, nøkkel for nøyaktig antall i «Diverse info»]
+  [/^Kriminalitet - maks/, 'slow', 90, '%-poeng'],
+  [/^Kriminalitet$/, 'cd', () => cdMin('Kriminalitet', 120), 'kriminaliteter', 'Kriminalitet (v/m)'],
+  [/^Utpressing$/, 'cd', () => cdMin('Utpressing', 45), 'utpressinger', 'Utpressinger (v)'],
+  [/^Biltyveri$/, 'cd', () => cdMin('Biltyveri', 100), 'biltyverier', 'Biltyveri (v/m)'],
+  [/^Spilletid$/, 'time', 60, 'timer'],
+  [/^Online Streak$/, 'time', 1440, 'dager'],
+  [/^Stemmeserie$/, 'time', 1440, 'runder'],
+  [/^Sesong$/, 'time', 1440, 'dager'],
+  [/^Wanted$/, 'time', 1, 'min'],
+  [/^Forum$/, 'count', 1, 'innlegg'],
+  [/^Fengsel$/, 'count', 2, 'utbrytninger', 'Ant. utbrytninger i fengsel'],
+  [/^Privatklinikk Raid$/, 'count', 30, 'raids'],
+  [/^Crates$/, 'count', 60, 'crates'],
+  [/^Frakt av narkotika$/, 'count', 40, 'turer'],
+  [/^Skytetrening$/, 'count', 180, 'våpen'],
+  [/^Drap/, 'count', 240, 'drap', 'Drap'],
+  [/^Fight club$/, 'count', 1440, 'level'],
+];
+const LUCK = /^(Blackjack|Lotto|5-korts poker|Slot Machine|Privatklinikk Vellykkede)/;
+function parseAmt(x) {
+  const m = String(x || '').trim().match(/^([\d.,]+)\s*([KkMm%]?)/); if (!m) return null;
+  let v = parseFloat(m[1].replace(',', '.')); if (/k/i.test(m[2])) v *= 1e3; if (/m/i.test(m[2])) v *= 1e6; return v;
+}
+const fmtMin = m => m < 60 ? `${Math.max(1, Math.round(m))} min` : m < 1440 ? `${Math.floor(m / 60)} t${m % 60 >= 1 ? ' ' + Math.round(m % 60) + ' min' : ''}` : `${Math.round(m / 1440)} d`;
+function easiest(cats, info) {
+  const out = [], luck = [];
+  for (const c of cats) {
+    const it = c.items.find(i => !i.done); if (!it) continue;
+    if (LUCK.test(c.name)) { luck.push(c.name); continue; }
+    const rule = ACH_RULES.find(r => r[0].test(c.name)); if (!rule || !it.progress) continue;
+    const [cur0, tgt] = it.progress.split('/').map(parseAmt); if (tgt == null) continue;
+    let cur = cur0;
+    if (rule[4] && info && info[rule[4]] != null) cur = parseAmt(String(info[rule[4]]).replace(/\s/g, '')) ?? cur;   // nøyaktig tall fra Diverse info
+    const left = Math.max(0, tgt - cur);
+    const per = typeof rule[2] === 'function' ? rule[2]() : rule[2];
+    out.push({c, it, left, unit: rule[3], kind: rule[1], mins: left * per, per});
+  }
+  out.sort((a, b) => a.mins - b.mins);
+  return {out, luck};
+}
+// Krav og status per achievement: målet fra spillet, hva du har nå, og forklaringen fra spillets FAQ / Wanted-side
+const ACH_FAQ = [[/^Online Streak/, 'onlineStreak'], [/^Kriminalitet/, 'crime'], [/^Skytetrening|^Drap - /, 'weaponsTraining'],
+  [/^Fight club/, 'fightclub'], [/^Privatklinikk/, 'privateClinicRaid'], [/^Crates/, 'crates'], [/^Frakt av narkotika/, 'drugTrafficking'],
+  [/^Slot Machine/, 'slotMachine'], [/^Drap$/, 'killEXP'], [/^Wanted/, 'wanted'], [/^Sesong/, 'bunker']];
+const stars = n => n > 0 ? '★'.repeat(n) : 'ingen stjerner';
+function achReq(c, it, p) {
+  const faqId = (ACH_FAQ.find(r => r[0].test(c.name)) || [])[1];
+  const sec = faqId && p.faq_sections && p.faq_sections[faqId];
+  const now = [];
+  if (it.progress) now.push(`Fremdrift: <b>${esc(it.progress)}</b>`);
+  if (/^Wanted/.test(c.name) && p.wanted) {
+    const need = (it.desc.match(/★+/) || [''])[0].length;
+    now.push(`Wanted nå: <b>${stars(p.wanted.level)}</b>${p.wanted.level ? ` (${p.wanted.chance} % sjanse for fengsel)` : ''}${need ? ` · krav: ${'★'.repeat(need)} eller mer sammenhengende` : ''}`);
+  }
+  if (/^Fight club/.test(c.name) && state?.gm?.fighter?.level != null) now.push(`FC-level nå: <b>${state.gm.fighter.level}</b>`);
+  if (/^Spilletid/.test(c.name) && p.info?.['Spilletid totalt']) now.push(`Spilletid: <b>${esc(p.info['Spilletid totalt'])}</b>`);
+  if (/^Drap$/.test(c.name) && p.info?.['Drap']) now.push(`Drap: <b>${esc(p.info['Drap'])}</b>`);
+  if (/^Fengsel/.test(c.name) && p.info?.['Ant. utbrytninger i fengsel']) now.push(`Utbrytninger: <b>${esc(p.info['Ant. utbrytninger i fengsel'])}</b>`);
+  const link = sec ? `https://gambinomafia.no/${sec.link || '?side=faq#' + faqId}` : null;
+  return `<details class="req"><summary>Krav og status</summary>
+    <p><b>Krav:</b> ${esc(it.desc)}</p>
+    ${now.length ? `<p>${now.join(' · ')}</p>` : ''}
+    ${sec ? `<p class="muted-s">${esc(sec.text.length > 420 ? sec.text.slice(0, 420).replace(/\s+\S*$/, '') + ' …' : sec.text)} <a href="${link}" target="_blank" rel="noopener">Les mer i spillet →</a></p>` : `<p class="muted-s">Spillets FAQ har ikke et eget avsnitt om dette.</p>`}
+  </details>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-achv]'); if (!b) return;
+  achView = b.dataset.achv; localStorage.setItem('achView', achView); renderAch(curProf()); });
+const curProf = () => state?.gm?.game?.profile ? {...state.gm.game.profile, faq_sections: state.gm.game.faq || null} : null;
+function renderAch(p) {
+  const cats = p && p.achievements;
+  $('ach').hidden = !cats || !cats.length;
+  if ($('ach').hidden) return;
+  const done = cats.reduce((t, c) => t + c.done, 0), total = cats.reduce((t, c) => t + c.total, 0);
+  const next = [];
+  for (const c of cats) { const it = c.items.find(i => !i.done); if (it && it.pct != null) next.push({c, it}); }
+  next.sort((a, b) => b.it.pct - a.it.pct);
+  put($('ach'), `<div class="ch"><h2>Achievements</h2><span>${done} av ${total} · ${cats.filter(c => c.done === c.total).length} kategorier fullført</span></div>
+    ${bar(done / total * 100)}
+    <div class="gopts" style="margin:12px 0 4px">
+      <span class="seg-btns">${[['easy', 'Enklest å gjennomføre'], ['near', 'Nærmest i %']].map(([v, l]) => `<button type="button" data-achv="${v}" aria-pressed="${achView === v}">${l}</button>`).join('')}</span>
+      <span class="seg-btns">${[3, 6, 10].map(n => `<button type="button" data-achn="${n}" aria-pressed="${achN === n}">${n}</button>`).join('')}</span>
+    </div>
+    ${achView === 'easy' ? (() => { const {out, luck} = easiest(cats, p.info); return `<ul class="alist">${out.slice(0, achN).map(({c, it, left, unit, kind, mins, per}) => `<li>
+      <div class="t"><span><b>${esc(c.name)}</b>${/^#\d+ - /.test(it.title) && !it.title.includes(c.name) ? ' · ' + esc(it.title.replace(/^#\d+ - /, '')) : ''}</span><span>${kind === 'time' ? '' : '≈ '}${fmtMin(mins)}</span></div>
+      ${bar(it.pct)}<div class="d">${esc(it.desc)}</div>
+      <div class="d">${nf.format(Math.ceil(left))} ${unit} igjen${kind === 'cd' ? ` · ${mmss(per * 60)} ventetid` : ''} · premie ${esc(it.prize)}</div>${achReq(c, it, p)}</li>`).join('')}</ul>
+      <p class="muted-s" style="margin:8px 0 0">Tiden er et grovt anslag: ventetiden for Kriminalitet, Utpressing og Biltyveri, og omtrentlige minutter per gang for resten.${luck.length ? ` Flaks, ikke tatt med: ${esc(luck.join(', '))}.` : ''}</p>`; })() : ''}
+    <ul class="alist" ${achView === 'easy' ? 'hidden' : ''}>${next.slice(0, achN).map(({c, it}) => `<li>
+      <div class="t"><span><b>${esc(c.name)}</b> ${esc(it.title.replace(/^#\d+ - /, '').replace(c.name, '').trim() ? '· ' + it.title.replace(/^#\d+ - /, '') : '')}</span><span>${esc(it.progress || '')}</span></div>
+      ${bar(it.pct)}<div class="d">${esc(it.desc)} · premie ${esc(it.prize)}</div>${achReq(c, it, p)}</li>`).join('')}</ul>
+    <details style="margin-top:10px"><summary>Alle kategorier</summary><div class="acats">${cats.map(c => {
+      const it = c.items.find(i => !i.done);
+      return `<div><div class="t"><span>${esc(c.name)}</span><span class="${c.done === c.total ? 'win' : 'muted'}">${c.done}/${c.total}</span></div>${bar(c.done / c.total * 100, c.done === c.total)}${it ? `<div class="muted-s">${esc(it.progress || it.desc)}</div>` : ''}</div>`;
+    }).join('')}</div></details>`);
+}
+
+// ---------- Ratinghistorikk: regnes bakover fra nåværende rating med endringene per kamp ----------
+const tsMs = ts => new Date(ts.replace(' ', 'T')).getTime();
+function ratingSeries() {
+  if (!state || state.rating == null) return [];
+  const out = []; let r = state.rating;
+  for (const f of state.recent) {                  // nyeste først
+    if (f.rating_after != null) r = f.rating_after;
+    out.push({t: tsMs(f.ts), r, f});
+    if (f.rating == null) break;                     // mangler endring: kan ikke regne lenger bakover
+    r -= f.rating;
+  }
+  return out.reverse();
+}
+let chartRange = localStorage.getItem('chartRange') || '7';
+function renderChart() {
+  const el = $('chart'); if (!el || !state) return;
+  put($('chartOpts'), `<span class="seg-btns" role="group">${[['1', 'I dag'], ['7', '7 dager'], ['30', '30 dager'], ['0', 'Alt']].map(([v, l]) =>
+    `<button type="button" data-cr="${v}" aria-pressed="${chartRange === v}">${l}</button>`).join('')}</span>`);
+  let pts = ratingSeries();
+  if (chartRange !== '0') {
+    const from = chartRange === '1' ? new Date().setHours(0, 0, 0, 0) : Date.now() - Number(chartRange) * 864e5;
+    pts = pts.filter(p => p.t >= from);
+  }
+  if (pts.length < 2) { put(el, '<p class="muted" style="margin:0">For få kamper i perioden til å tegne en graf.</p>'); return; }
+  const W = el.clientWidth || 800, H = el.clientHeight || 230, L = 38, R = 64, T = 12, B = 24;
+  let lo = Math.min(...pts.map(p => p.r)), hi = Math.max(...pts.map(p => p.r));
+  const next = state.rating < 580 ? 580 : 700;
+  if (next - hi <= 40) hi = Math.max(hi, next);       // vis neste mål når det er innen rekkevidde
+  const pad = Math.max(5, (hi - lo) * 0.08); lo = Math.floor((lo - pad) / 10) * 10; hi = Math.ceil((hi + pad) / 10) * 10;
+  // x etter kampnummer (jevn avstand), så pauser i spillet ikke blir tomme flater
+  const x = i => L + (W - L - R) * i / (pts.length - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const step = (hi - lo) > 120 ? 50 : (hi - lo) > 50 ? 20 : 10;
+  let grid = '';
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) grid += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  const refs = [[580, 'Proff'], [700, 'Mester']].filter(([v]) => v >= lo && v <= hi)
+    .map(([v, n]) => `<line class="ref" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="reflab" x="${W - R + 6}" y="${y(v) + 4}">${n} ${v}</text>`).join('');
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.r).toFixed(1)}`).join('');
+  const day = t => new Date(t).toLocaleDateString('nb-NO', {day: '2-digit', month: '2-digit'});
+  const hm = t => new Date(t).toLocaleTimeString('nb-NO', {hour: '2-digit', minute: '2-digit'});
+  const xl = [0, Math.floor((pts.length - 1) / 2), pts.length - 1].map(i => `<text class="ax" x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${chartRange === '1' ? hm(pts[i].t) : day(pts[i].t)}</text>`).join('');
+  const last = pts[pts.length - 1];
+  put(el, `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Rating over tid, fra ${pts[0].r} til ${last.r}">
+    ${grid}${refs}
+    <path class="area" d="${d}L${x(pts.length - 1)},${H - B}L${L},${H - B}Z"/>
+    <path class="line" d="${d}"/>
+    <circle class="dot" cx="${x(pts.length - 1)}" cy="${y(last.r)}" r="4.5"/>
+    <text class="reflab" x="${x(pts.length - 1) + 8}" y="${y(last.r) + 4}" style="fill:var(--chalk)">${last.r}</text>
+    ${xl}
+    <g id="hov" style="display:none"><line class="cross" y1="${T}" y2="${H - B}"/><circle class="dot" r="4.5"/></g>
+    <rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" id="hit"/>
+  </svg><div class="tip" id="tip" hidden></div>`);
+  const hit = el.querySelector('#hit'), hov = el.querySelector('#hov'), tip = el.querySelector('#tip');
+  hit.addEventListener('pointermove', e => {
+    const box = el.getBoundingClientRect(), px = (e.clientX - box.left) * W / box.width;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((px - L) / (W - L - R) * (pts.length - 1))));
+    const p = pts[i], cx = x(i), cy = y(p.r);
+    hov.style.display = ''; hov.querySelector('line').setAttribute('x1', cx); hov.querySelector('line').setAttribute('x2', cx);
+    hov.querySelector('circle').setAttribute('cx', cx); hov.querySelector('circle').setAttribute('cy', cy);
+    const w = p.f.result === 'Seier';
+    tip.hidden = false; tip.style.left = (cx / W * 100) + '%'; tip.style.top = (cy / H * box.height) + 'px';
+    tip.innerHTML = `<b>${p.r}</b> <span class="${w ? 'win' : 'loss'}">${w ? 'Seier' : 'Tap'} ${p.f.rating != null ? sign(p.f.rating) : ''}</span><br><span class="muted">${esc(p.f.opponent)} · ${day(p.t)} ${hm(p.t)}</span>`;
+  });
+  hit.addEventListener('pointerleave', () => { hov.style.display = 'none'; tip.hidden = true; });
+}
+$('chartOpts').addEventListener('click', e => {
+  const b = e.target.closest('[data-cr]'); if (!b) return;
+  chartRange = b.dataset.cr; localStorage.setItem('chartRange', chartRange); renderChart();
+});
+let rzT = null; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(renderChart, 150); });
+
+// ---------- Denne uka: premien deles ut fredag kl. 20:00 etter høyeste liga nådd ----------
+function weekBounds() {
+  const now = new Date(), end = new Date(now);
+  end.setHours(20, 0, 0, 0);
+  end.setDate(end.getDate() + ((5 - end.getDay() + 7) % 7));
+  if (end <= now) end.setDate(end.getDate() + 7);
+  const start = new Date(end); start.setDate(start.getDate() - 7);
+  return {start: start.getTime(), end: end.getTime()};
+}
+function renderWeek() {
+  if (!state) return;
+  const {start, end} = weekBounds();
+  const pts = ratingSeries(), inWeek = pts.filter(p => p.t >= start);
+  const fs = state.recent.filter(f => tsMs(f.ts) >= start);
+  const w = fs.filter(f => f.result === 'Seier').length;
+  const before = pts.filter(p => p.t < start).pop();
+  const startR = before ? before.r : inWeek.length ? inWeek[0].r - (inWeek[0].f.rating || 0) : state.rating;
+  const peak = Math.max(state.rating ?? -1, ...inWeek.map(p => p.r));
+  const peakLeague = peak >= 700 ? 'Mester' : peak >= 580 ? 'Proff' : 'Amatør';
+  const left = Math.max(0, (end - Date.now()) / 1000);
+  const ch = state.rating != null && startR != null ? state.rating - startR : null;
+  put($('week'), `<div class="ch"><h2>Denne uka</h2><span>premie fredag kl. 20:00 · om <b data-week-end="${end}">${fmtLeft(left)}</b></span></div>
+    <div class="wk">
+      <div><b><span class="win">${w}</span>–<span class="loss">${fs.length - w}</span></b><small>kamper siden fredag</small></div>
+      <div><b class="${ch > 0 ? 'win' : ch < 0 ? 'loss' : ''}">${ch == null ? '–' : sign(ch)}</b><small>rating denne uka</small></div>
+      <div><b>${peak < 0 ? '–' : peak}</b><small>høyeste rating</small></div>
+      <div><b>${peakLeague}</b><small>høyeste liga nådd</small></div>
+    </div>
+    ${peak >= 580 && peak < 700 && state.rating < 700 ? `<p class="muted" style="font-size:13px;margin:10px 0 0">Proff er nådd denne uka og teller for premien selv om ratingen faller under 580.</p>` : ''}`);
+}
+const fmtLeft = sec => { const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  return d ? `${d} d ${h} t` : h ? `${h} t ${m} min` : `${m} min`; };
+setInterval(() => { document.querySelectorAll('[data-week-end]').forEach(el => { el.textContent = fmtLeft(Math.max(0, (Number(el.dataset.weekEnd) - Date.now()) / 1000)); }); }, 30000);
+
+// ---------- Anbefalt neste FC-kamp: den i lobbyen som gir mest forventet rating mot målet ----------
+function renderPick() {
+  const f = state?.gm?.fighter, el = $('pick');
+  if (!f || !f.cooldowns || state.rating == null) { el.hidden = true; return; }
+  el.hidden = false;
+  const basis = goalOpt.basis, r = state.rating;
+  const target = goalOpt.target === 'auto' ? (r < 580 ? 580 : 700) : Number(goalOpt.target);
+  const tName = target === 580 ? 'Proff' : 'Mester', need = target - r;
+  const stats = new Map(oppStats(basis).map(x => [x.name, x]));
+  const lob = fcOpps(f) || [];
+  const rows = lob.map(p => ({p, s: stats.get(p.nick)})).map(x => ({...x, ev: x.s && x.s.n >= 3 ? x.s.ev : null}));
+  rows.sort((a, b) => (b.ev ?? -1e9) - (a.ev ?? -1e9));
+  const best = rows.find(x => x.ev != null && x.ev > 0);
+  const nowG = Date.now() / 1000 + (f.clock_offset || 0), left = (f.cooldowns.fightReadyAt || 0) - nowG;
+  const confined = gameG && (gameG.actionReadyMenu === false || jailedByTimers());
+  const status = confined ? '<span class="loss">du sitter inne</span>' : f.myPot ? `du ligger ute med ${money(f.myPot.stake)}`
+    : left > 0 ? `klar om <b data-pick-left>${mmss(left)}</b>` : !lob.length ? 'ingen ute nå' : '<b class="win">du kan slåss nå</b>';
+  el.classList.toggle('go', !!(!confined && !f.myPot && left <= 0 && best));
+  const fl = ev => need > 0 && ev > 0 ? Math.ceil(need / ev) : null;
+  let body;
+  if (best) {
+    const s = best.s;
+    body = `<div class="pick"><div class="who">${esc(best.p.nick)}${best.p.revengeForMe ? ' <span class="tag r">hevn</span>' : ''}</div>
+      <div class="ev win">${sign1(best.ev)}</div>
+      <div class="why">${pct(s.p)} seier i ${s.n} kamper mot ${esc(best.p.nick)} · rating ${best.p.rating} · innsats ${money(best.p.stake)}${fl(best.ev) ? ` · ≈ ${fl(best.ev)} slike kamper til ${tName}` : need <= 0 ? ` · ${tName} er nådd` : ''}</div></div>`;
+  } else {
+    const top = [...stats.values()].filter(x => x.n >= 3 && x.ev > 0).sort((a, b) => b.ev - a.ev).slice(0, 3);
+    body = `<p style="margin:0 0 4px;font:600 22px/1.2 var(--cond)">${lob.length ? 'Ingen i lobbyen gir pluss nå' : 'Ingen ligger ute nå'}</p>
+      ${top.length ? `<p class="muted-s" style="margin:0">Se etter: ${top.map(x => `${esc(x.name)} (${sign1(x.ev)})`).join(', ')}</p>` : ''}`;
+  }
+  const others = rows.filter(x => x !== best);
+  put(el, `<div class="ch"><h2>Anbefalt neste kamp</h2><span>${status} · mål ${tName} ${target}${need > 0 ? `, ${need} igjen` : ''}</span></div>
+    ${body}
+    ${others.length ? `<div class="alts">${others.map(x => `<span class="alt ${x.ev != null && x.ev < 0 ? 'bad' : ''}">${esc(x.p.nick)} <b class="${x.ev > 0 ? 'win' : x.ev < 0 ? 'loss' : 'muted'}">${x.ev == null ? (x.s ? 'få kamper' : 'aldri møtt') : sign1(x.ev)}</b></span>`).join('')}</div>` : ''}
+    <p class="muted-s" style="margin:10px 0 0">Forventet rating per kamp ut fra ${basis ? `de siste ${basis} kampene` : `alle kampene`} mot hver (minst 3). Mål og grunnlag endres i «Veien til».</p>`);
+}
+setInterval(() => { const b = document.querySelector('[data-pick-left]'); if (!b || !state?.gm?.fighter) return;
+  const f = state.gm.fighter, l = (f.cooldowns.fightReadyAt || 0) - (Date.now() / 1000 + (f.clock_offset || 0));
+  if (l > 0) b.textContent = mmss(l); else renderPick(); }, 1000);
+
+// ---------- Veien til Proff/Mester: hvem gir mest rating nå ----------
+const GOAL_DEF = {target: 'auto', basis: 20, scope: 'all', sortBy: 'ev'};
+let goalOpt = {...GOAL_DEF, ...JSON.parse(localStorage.getItem('goalOpt') || '{}')};
+function oppStats(basis) {
+  const by = new Map();
+  for (const f of state.recent) {               // nyeste først
+    if (!by.has(f.opponent)) by.set(f.opponent, []);
+    const a = by.get(f.opponent); if (!basis || a.length < basis) a.push(f);
+  }
+  const out = [];
+  for (const [name, fs] of by) {
+    const w = fs.filter(f => f.result === 'Seier'), l = fs.filter(f => f.result === 'Tap');
+    const avg = xs => { const v = xs.map(f => f.rating).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    const p = w.length / fs.length, aw = avg(w), al = avg(l);
+    const ev = aw == null && al == null ? null : p * (aw ?? 0) + (1 - p) * (al ?? 0);
+    out.push({name, n: fs.length, wins: w.length, p, aw, al, ev});
+  }
+  return out;
+}
+function renderGoal() {
+  if (!state) return;
+  const r = state.rating, o = goalOpt;
+  const target = o.target === 'auto' ? (r < 580 ? 580 : 700) : Number(o.target);
+  const tName = target === 580 ? 'Proff' : 'Mester';
+  const need = r == null ? null : target - r;
+  const lobby = new Map((state.gm?.fighter?.lobby || []).filter(p => !p.blocked).map(p => [p.nick, p]));
+  let rows = oppStats(o.basis);
+  const known = new Set(rows.map(x => x.name));
+  if (o.scope === 'lobby') {
+    rows = rows.filter(x => lobby.has(x.name));
+    for (const [nick] of lobby) if (!known.has(nick)) rows.push({name: nick, n: 0, p: null, ev: null});
+  }
+  const key = o.sortBy === 'pct' ? 'p' : 'ev';
+  rows.sort((a, b) => (b.n >= 3) - (a.n >= 3) || (b[key] ?? -1e9) - (a[key] ?? -1e9));
+  const good = rows.filter(x => x.n >= 3 && (x.ev ?? 0) > 0);
+  const bad = rows.filter(x => x.n >= 3 && (x.ev ?? 0) < 0).sort((a, b) => a.ev - b.ev);
+  const all = state.recent.slice(0, o.basis || state.recent.length);
+  const evAll = all.length ? all.reduce((t, f) => t + (f.rating || 0), 0) / all.length : null;
+  const fightsLeft = (ev) => need > 0 && ev > 0 ? Math.ceil(need / ev) : null;
+  const seg = (k, opts) => `<span class="seg-btns" role="group">${opts.map(([v, l]) => `<button type="button" data-go="${k}" data-v="${v}" aria-pressed="${String(o[k]) === String(v)}">${l}</button>`).join('')}</span>`;
+  const row = x => {
+    const lp = lobby.get(x.name);
+    const left = fightsLeft(x.ev);
+    return `<li data-name="${esc(x.name)}"><span class="nm">${esc(x.name)}${lp ? `<span class="tag" title="Ligger ute nå">ute · ${money(lp.stake)}</span>` : ''}${lp && lp.revengeForMe ? '<span class="tag r">hevn</span>' : ''}</span>
+      <span class="p">${x.n ? `${pct(x.p)} av ${x.n}` : 'aldri møtt'}</span>
+      <span class="ev ${x.ev > 0 ? 'win' : x.ev < 0 ? 'loss' : 'muted'}">${x.ev == null ? '–' : sign1(x.ev)}</span>
+      ${left ? `<span class="sub">≈ ${left} kamper mot ${esc(x.name)} til ${tName}${lp ? ` · rating ${lp.rating}` : ''}</span>` : lp && x.n === 0 ? `<span class="sub">Rating ${lp.rating}${lp.isBot ? ' · sparringpartner' : ''}</span>` : ''}
+    </li>`;
+  };
+  const list = o.scope === 'lobby' ? rows : good.slice(0, 6);
+  put($('goal'), `<div class="ch"><h2>Veien til ${tName} ${target}</h2><span>${need == null ? '' : need <= 0 ? `<b class="win">Nådd!</b>` : `${need} igjen`}</span></div>
+    <div class="gopts">
+      <span>Mål ${seg('target', [['auto', 'Neste'], [580, 'Proff'], [700, 'Mester']])}</span>
+      <span>Grunnlag ${seg('basis', [[10, '10'], [20, '20'], [50, '50'], [0, 'Alle']])}</span>
+      <span>Vis ${seg('scope', [['all', 'Alle'], ['lobby', 'Ute nå']])}</span>
+      <span>Sorter ${seg('sortBy', [['ev', 'Rating/kamp'], ['pct', 'Seier %']])}</span>
+    </div>
+    <div class="gsum">
+      <div><b class="${evAll > 0 ? 'win' : evAll < 0 ? 'loss' : ''}">${evAll == null ? '–' : sign1(evAll)}</b><small>snitt per kamp, ${o.basis ? 'siste ' + o.basis : 'alle'}</small></div>
+      <div><b>${need > 0 && evAll > 0 ? '≈ ' + Math.ceil(need / evAll) : need != null && need <= 0 ? '✓' : '–'}</b><small>kamper til ${tName} i dette tempoet</small></div>
+      ${good[0] ? `<div><b>${need > 0 && good[0].ev > 0 ? '≈ ' + fightsLeft(good[0].ev) : '–'}</b><small>bare mot ${esc(good[0].name)}</small></div>` : ''}
+    </div>
+    <p class="glabel">${o.scope === 'lobby' ? `Ligger ute nå (${lobby.size})` : 'Best å slå'} · forventet rating per kamp</p>
+    <ul class="glist">${list.map(row).join('') || `<li class="muted">${o.scope === 'lobby' ? 'Ingen ligger ute nå.' : 'For få kamper i dette grunnlaget.'}</li>`}</ul>
+    ${o.scope === 'all' && bad.length ? `<p class="glabel">Mest å tape på</p><ul class="glist">${bad.slice(0, 3).map(row).join('')}</ul>` : ''}
+    ${target === 700 && need > 0 ? '<p class="muted" style="font-size:13px;margin:10px 0 0">Ukespremien deles ut fredag kl. 20:00 etter høyeste liga nådd i perioden.</p>' : ''}`);
+}
+$('goal').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]');
+  if (b) { goalOpt[b.dataset.go] = /^\d+$/.test(b.dataset.v) ? Number(b.dataset.v) : b.dataset.v;
+    localStorage.setItem('goalOpt', JSON.stringify(goalOpt)); renderPick(); if (gameG) renderGame(gameG); return renderGoal(); }
+  const li = e.target.closest('li[data-name]');
+  if (li) { oppFilter = li.dataset.name; renderTable(); renderRecent();
+    document.querySelector('.s-recent').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+});
+
+// ---------- logg over innlesninger ----------
+let logTimer = null;
+function logItem(cls, html, batch) {
+  const li = document.createElement('li');
+  li.className = cls;
+  li.innerHTML = `<p>${html}</p>` + (batch ? `<button class="btn" data-batch="${batch}">Angre</button>` : '');
+  $('log').prepend(li);
+  while ($('log').children.length > 4) $('log').lastChild.remove();
+  clearTimeout(logTimer);
+  logTimer = setTimeout(() => { $('log').innerHTML = ''; }, 45000);
+  return li;
+}
+
+$('log').addEventListener('click', async e => {
+  const b = e.target.closest('[data-batch]'); if (!b) return;
+  try {
+    const j = await api('/api/batch/' + b.dataset.batch, {method: 'DELETE'});
+    render(j.state);
+    b.closest('li').className = 'warn';
+    b.closest('li').innerHTML = `<p>Angret. ${j.removed} ${j.removed === 1 ? 'kamp' : 'kamper'} fjernet.</p>`;
+  } catch (err) { alert(err.message); }
+});
+
+// ---------- slett ----------
+$('recent').addEventListener('click', async e => {
+  const b = e.target.closest('.del'); if (!b) return;
+  if (!confirm('Slette denne kampen?')) return;
+  try { render((await api('/api/fights/' + b.dataset.id, {method: 'DELETE'})).state); }
+  catch (err) { alert(err.message); }
+});
+
+api('/api/state').then(render).catch(err => { $('league').textContent = err.message; });
+
+// ---------- fighter fra spillet ----------
+const BELTS = {WHITE: 'Hvitt belte', YELLOW: 'Gult belte', ORANGE: 'Oransje belte', GREEN: 'Grønt belte', BLUE: 'Blått belte',
+  BROWN: 'Brunt belte', BLACK: 'Svart belte', DAN_2: 'Svart belte, 2. dan', DAN_3: 'Svart belte, 3. dan', DAN_4: 'Svart belte, 4. dan',
+  DAN_5: 'Svart belte, 5. dan', GRANDMASTER: 'Stormester'};
+function renderLevel(f) {
+  $('lvlBox').hidden = !f || f.level == null;
+  if (!f || f.level == null) return;
+  const belt = f.beltName || BELTS[f.belt] || '';
+  $('lvl').textContent = f.level;
+  $('lvlSub').textContent = 'level' + (belt ? ' · ' + belt : '');
+  const pct = f.xpPercent != null ? f.xpPercent : (f.xpNextLevel ? f.xp / f.xpNextLevel * 100 : 0);
+  $('xpFill').style.width = Math.max(0, Math.min(100, pct)) + '%';
+  const left = f.xpNextLevel != null && f.xp != null ? Math.max(0, f.xpNextLevel - f.xp) : null;
+  $('lvlBox').title = (left != null ? `${nf.format(left)} XP igjen til level ${f.level + 1}` : '') + (f.unspent ? ` · ${f.unspent} ufordelte poeng` : '')
+    + (f.streakBest != null ? ` · beste rekke ${f.streakBest}` : '');
+}
+
+// ---------- hele spillet, live ----------
+let gameG = null;
+// Varsel: lyd + skrivebordsvarsel én gang per hendelse
+const notified = new Set(JSON.parse(sessionStorage.getItem('fcNotified') || '[]'));
+const TONES = {fight: [880, 660, 880, 660], train: [523, 659, 784], default: [660, 880, 1100],
+  antibot: [988, 698, 988, 698, 988, 698, 988, 698]};
+// Én lydkontekst for hele siden. Nettlesere slipper den først løs etter et klikk/tastetrykk på siden.
+let audioCtx = null;
+function audio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; } }
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { audio(); if (location.hash === '#innstillinger') setTimeout(renderAlerts, 50); }, {once: true, capture: true}));
+const soundReady = () => audioCtx && audioCtx.state === 'running';
+function beep(kind) {
+  try {
+    const a = audio(); if (!a) return;
+    const tones = TONES[kind] || TONES.default;
+    tones.forEach((f, i) => { const t = i * 0.18; const o = a.createOscillator(), gn = a.createGain();
+      o.frequency.value = f; gn.gain.setValueAtTime(0.18, a.currentTime + t); gn.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + 0.16);
+      o.connect(gn).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + 0.17); });
+  } catch {}
+}
+const baseTitle = document.title;
+let titleTimer = null;
+function flashTitle(text) {
+  if (state?.gm?.antibot) return;   // antibot-tittelen går foran alt annet
+  clearInterval(titleTimer);
+  let on = false;
+  titleTimer = setInterval(() => { document.title = (on = !on) ? '🔔 ' + text : baseTitle; }, 1000);
+  const stop = () => { if (!document.hidden) { clearInterval(titleTimer); document.title = baseTitle; } };
+  document.addEventListener('visibilitychange', stop);
+  window.addEventListener('focus', stop, {once: true});
+  if (!document.hidden) setTimeout(() => { clearInterval(titleTimer); document.title = baseTitle; }, 8000);
+}
+// Sitter inne: strømmen (actionReadyMenu) ELLER «Min side» (Fengsel/Sykehus teller ned, «I fengsel» o.l.)
+function jailedByTimers() {
+  const tm = gameG && gameG.timers;
+  if (!tm || !tm.items) return false;
+  return tm.items.some(it => (/^(Fengsel|Sykehus)/.test(it.label) && it.waiting && it.sec != null && tm.fetched + it.sec > Date.now() / 1000)
+    || /^i (fengsel|sykehus|bunker)/i.test(it.rest || ''));
+}
+function isConfined() {
+  if (!gameG || (gameG.actionReadyMenu == null && !gameG.timers)) return true;   // ingen data ennå: ikke varsle på gjetning
+  return gameG.actionReadyMenu === false || jailedByTimers();
+}
+// Kamp/trening-varsel: vent 4 s og sjekk på nytt, så en fersk fengsling rekker å komme fra strømmen
+function notifyFc(id, title, body, kind) {
+  setTimeout(() => { if (!isConfined()) notifyOnce(id, title, body, kind); }, 4000);
+}
+function notifyOnce(id, title, body, kind) {
+  if (notified.has(id)) return;
+  notified.add(id); sessionStorage.setItem('fcNotified', JSON.stringify([...notified].slice(-50)));
+  beep(kind);
+  flashTitle(title + ': ' + body);
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try { new Notification(title, {body, tag: kind || id, renotify: true}); } catch {}
+  }
+}
+// Av/på per varsel, huskes i nettleseren
+const alertOn = k => localStorage.getItem('fcAlert_' + k) !== '0';
+const ACTS = [['crime', 'Kriminalitet'], ['extortion', 'Utpressing'], ['robPlayer', 'Ran spiller'], ['carTheft', 'Biltyveri'],
+  ['fightClub', 'Fight club (meny)'], ['travel', 'Reise']];
+// Nedtellinger fra «Min side» (datasec), holdt live av strømmens klar/ikke klar
+const TIMER_KEYS = {'Kriminalitet': 'crime', 'Utpressing': 'extortion', 'Ran spiller': 'robPlayer', 'Biltyveri': 'carTheft', 'Reise': 'travel'};
+function timerState(it, fetched, ready) {
+  const key = TIMER_KEYS[it.label], live = key && ready ? ready[key] : undefined;
+  if (live === true) return {on: true, txt: 'Klar!'};
+  if (it.sec != null) {
+    const left = fetched + it.sec - Date.now() / 1000;
+    if (left > 0) return {on: false, txt: mmss(left), until: fetched + it.sec};
+    return live === false ? {on: false, txt: 'snart …'} : {on: true, txt: 'Klar!'};
+  }
+  if (live === false) return {on: false, txt: '–'};
+  // Bare spillets egen tekst; «Klar!» kun for handlinger (Reise o.l.) som spillet viser som klare uten tekst
+  if (!it.waiting) return it.rest ? {on: !/ikke inne/i.test(it.rest), txt: it.rest, calm: /ikke inne/i.test(it.rest)}
+    : key ? {on: true, txt: 'Klar!'} : {on: false, txt: '', calm: true};
+  return {on: false, txt: it.rest || '–'};
+}
+function timerChips(tm, ready, confined) {
+  return tm.items.filter(it => !/^FC /i.test(it.label) && (editing || shown(chipKey(it.label)))).map(it => hk(chipKey(it.label), (() => {
+    const st = timerState(it, tm.fetched, ready);
+    const jail = /^(Fengsel|Sykehus)/.test(it.label) && it.waiting;
+    const blocked = confined && TIMER_KEYS[it.label] && !jail;
+    const actionLike = TIMER_KEYS[it.label] || it.sec != null || /^Daglig oppdrag/.test(it.label);
+    const cls = jail ? 'gact bad' : blocked ? 'gact wait' : st.on && !st.calm ? 'gact on' : actionLike ? 'gact wait' : 'gact';
+    if (/ - /.test(it.label) && !it.rest && !TIMER_KEYS[it.label]) { const [a, ...b] = it.label.split(' - '); return `<span class="gact" data-timer="${esc(a)}">${esc(a)}<b>${esc(b.join(' - '))}</b></span>`; }
+    return `<span class="${cls}" data-timer="${esc(it.label)}"${st.until ? ` data-until="${st.until}"` : ''}>${esc(it.label)}${blocked ? '<b>sperret</b>' : st.txt ? `<b>${esc(st.txt)}</b>` : ''}</span>`;
+  })())).join('');
+}
+// Den i lobbyen som gir mest forventet rating (siste 20 mot hver, minst 3 kamper)
+function bestInLobby() {
+  const lob = fcOpps(state?.gm?.fighter); if (!lob || !lob.length || !state) return null;
+  const names = new Set(lob.map(p => p.nick));
+  // samme grunnlag som «Anbefalt neste kamp» og «Veien til» (goalOpt.basis), og bare de som gir pluss
+  return oppStats(goalOpt.basis).filter(x => names.has(x.name) && x.n >= 3 && x.ev != null && x.ev > 0).sort((a, b) => b.ev - a.ev)[0] || null;
+}
+// Motstandere du faktisk kan utfordre nå (lobbyen fra spillet, uten de som er sperret for deg)
+const fcOpps = f => (f && f.lobby ? f.lobby.filter(p => !p.blocked) : null);
+const oppText = n => n == null ? '' : n === 0 ? 'ingen ute' : n === 1 ? '1 motstander' : `${n} motstandere`;
+// FC kamp/trening regnes ut fra spillets egne nedtellinger (fightReadyAt/trainReadyAt)
+// Hva som vises i «Gambinomafia nå» (velges i menyen «Vis»; lagres i nettleseren)
+const HIDE_DEFAULT = ['Daglig oppdrag'];
+let gHide = new Set(JSON.parse(localStorage.getItem('gmHide') || 'null') || HIDE_DEFAULT);
+const shown = k => !gHide.has(k);
+const GSTATS = [['hand', 'På hånd'], ['bank', 'I banken'], ['today', 'I dag'], ['health', 'Helse'], ['bullets', 'Kuler'], ['points', 'Poeng']];
+const chipKey = label => label.split(' - ')[0].trim();
+function fcChips(confined) {
+  const f = state?.gm?.fighter; if (!f || !f.cooldowns) return '';
+  const cd = f.cooldowns, d = f.daily || {}, nowG = Date.now() / 1000 + (f.clock_offset || 0);
+  const opps = fcOpps(f);
+  const chip = (key, label, readyAt, over) => {
+    if (confined) return `<span class="gact wait">${label}<b class="muted">sperret</b></span>`;
+    if (over) return `<span class="gact wait">${label}<b class="muted">ferdig i dag</b></span>`;
+    if (key === 'fight' && f.myPot) return `<span class="gact on" title="Du ligger ute i lobbyen og venter på utfordrer">${label}<b>ligger ute</b><small>${money(f.myPot.stake)}</small></span>`;
+    const left = (readyAt || 0) - nowG;
+    const noOpp = key === 'fight' && opps && opps.length === 0;
+    const on = left <= 0 && !noOpp;
+    const txt = left > 0 ? mmss(left) : noOpp ? 'ingen ute' : 'Klar!';
+    const best = key === 'fight' && on ? bestInLobby() : null;
+    return `<span class="gact ${on ? 'on' : 'wait'}" data-fc="${key}">${label}<b>${txt}</b>${key === 'fight' && on && opps ? `<small>${oppText(opps.length)}${best ? ` · best: ${esc(best.name)} ${sign1(best.ev)}` : ' · ingen gir pluss'}</small>` : ''}</span>`;
+  };
+  const trainOver = d.trainingsLeft != null && d.trainingsLeft <= 0;
+  // Noen utfordret potten din: vises i 5 min etter kampen
+  let def = '';
+  const lastDef = (state?.recent || []).find(x => x.role === 'Forsvar');
+  if (lastDef && Date.now() - new Date(lastDef.ts.replace(' ', 'T')).getTime() < 5 * 60000) {
+    const w = lastDef.result === 'Seier';
+    def = `<span class="gact ${w ? 'on' : 'bad'}" title="${esc(lastDef.opponent)} utfordret deg kl. ${lastDef.ts.split(' ')[1]}">Utfordret av ${esc(lastDef.opponent)}<b>${w ? 'Seier' : 'Tap'}${lastDef.rating != null ? ' ' + sign(lastDef.rating) : ''}</b></span>`;
+  }
+  return (def ? hk('Utfordret', def) : '') + hk('FC kamp', chip('fight', 'FC kamp', cd.fightReadyAt, false)) + hk('FC trening', chip('train', 'FC trening', cd.trainReadyAt, trainOver));
+}
+const COUNTERS = {prison: ['Fengsel', 'spiller inne', 'spillere inne'], hospital: ['Sykehus', 'spiller innlagt', 'spillere innlagt'],
+  pokerRounds: ['5-korts poker', 'åpen runde', 'åpne runder'], hitlist: ['Hitlist', 'oppdrag', 'oppdrag'],
+  auction: ['Auksjon', 'aktiv', 'aktive'], marketplace: ['Svartebørsen', 'annonse', 'annonser']};
+function money(v) {
+  if (v == null) return '–';
+  const a = Math.abs(v), sg = v < 0 ? '−' : '';
+  const f = (x, d) => x.toLocaleString('nb-NO', {maximumFractionDigits: d, minimumFractionDigits: d});
+  if (a >= 1e9) return sg + f(a / 1e9, 2) + ' mrd';
+  if (a >= 1e6) return sg + f(a / 1e6, 1) + ' mill';
+  if (a >= 1e3) return sg + f(a / 1e3, 0) + ' k';
+  return sg + f(a, 0);
+}
+const ago = t => { if (!t) return ''; const m = Math.floor((Date.now() / 1000 - t) / 60);
+  return m < 1 ? 'nå' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} t ${m % 60} min`; };
+// Drap i dag og hvor mange du kan drepe til. Drapssiden gir dine drap og de 10 siste i spillet (botter teller ikke),
+// talenttreet sier om du har «Drap+», og reglene (3 per dag, 4 med talent, 10 totalt, 20:30–21:30) leses fra spillets FAQ.
+function killInfo(g) {
+  const dr = g && g.extra && g.extra.drap;
+  if (!dr) return null;
+  const faq = (g.faq && g.faq.organizeKill && g.faq.organizeKill.text) || '';
+  const num = (re, d) => { const m = faq.match(re); return m ? Number(m[1]) : d; };
+  const base = num(/maks drepe (\d+)/, 3), withTalent = num(/kan økes til (\d+)/, base + 1), allMax = num(/totalt sett på (\d+)/, 10);
+  const win = faq.match(/(\d\d:\d\d)\s*-\s*(\d\d:\d\d)/);
+  const tal = g.extra.talent, limit = tal && tal.kill_extra ? withTalent : base;
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const t0 = d0.getTime() / 1000;
+  const mine = (dr.mine || []).filter(k => !k.bot && k.at >= t0), all = (dr.latest || []).filter(k => !k.bot && k.at >= t0).length;
+  return {mine, limit, all, allMax, left: Math.max(0, Math.min(limit - mine.length, allMax - all)), win: win ? [win[1], win[2]] : null,
+    talent: tal ? !!tal.kill_extra : null, total: g.profile && g.profile.info ? g.profile.info['Drap'] : null, killtime: !!g.killtime};
+}
+function killChip(g) {
+  const k = killInfo(g);
+  if (!k) return '';
+  const full = k.left === 0, byGame = full && k.mine.length < k.limit;
+  const cls = full ? 'gact wait' : k.killtime ? 'gact on' : 'gact';
+  const when = k.killtime ? `drapstid til ${k.win ? k.win[1] : '…'}` : k.win ? `drapstid ${k.win[0]}–${k.win[1]}` : '';
+  const tip = [`${k.mine.length} av ${k.limit} drap i dag${k.talent ? ' (med talentet Drap+)' : ''}${k.mine.length ? ': ' + k.mine.map(x => x.name).join(', ') : ''}`,
+    `Hele spillet: ${k.all} av ${k.allMax} drap i dag`, k.total != null ? `${k.total} drap totalt` : '', 'Bot-drap (Kill The Bot) er ikke regnet med.'].filter(Boolean).join('\n');
+  return hk('Drap', `<span class="${cls}" title="${esc(tip)}">Drap<b>${full ? (byGame ? 'spillet er fullt' : 'ferdig i dag') : k.left + ' igjen'}</b><small>${k.mine.length} av ${k.limit} i dag${k.total != null ? ' · ' + esc(k.total) + ' totalt' : ''}${when ? ' · ' + when : ''}</small></span>`);
+}
+function renderGame(g) {
+  gameG = g || null;
+  renderExtra(g);
+  renderAuctions(g);
+  renderDetective(g);
+  if (g && g.timers && g.timers.items && Date.now() / 1000 - g.timers.fetched < 20) {
+    let ch = false;
+    for (const it of g.timers.items) if (it.sec != null && TIMER_KEYS[it.label] && it.sec > (cdSeen[it.label] || 0) && it.sec < 1800) { cdSeen[it.label] = it.sec; ch = true; }
+    if (ch) localStorage.setItem('cdSeen', JSON.stringify(cdSeen));
+  }
+  $('gameBox').hidden = !g;
+  if (!g) return;
+  const r = g.actionReady || {}, since = g.since || {};
+  const confined = g.actionReadyMenu === false || jailedByTimers();
+  const tm = g.timers && g.timers.items ? g.timers : null;
+  const acts = fcChips(confined) + killChip(g) + (tm ? timerChips(tm, r, confined) : ACTS.filter(([k]) => k in r).map(([k, label]) => {
+    const on = !!r[k] && !confined, t = since[k];
+    if (confined) return `<span class="gact wait" title="Sperret inne">${label}<b class="muted">sperret</b></span>`;
+    return `<span class="gact ${on ? 'on' : 'wait'}" title="${t ? (on ? 'Klar i ' : 'Ikke klar i ') + ago(t) : ''}">${label}<b>${on ? 'Klar!' : '–'}</b>${on && t ? `<small>${ago(t)}</small>` : ''}</span>`;
+  }).join(''));
+  const alerts = [];
+  if (confined) {
+    const c = g.confinement || {}, t = since._confined;
+    const head = {fengsel: 'Du sitter i fengsel', sykehus: 'Du ligger på sykehus', privatklinikk: 'Du er på privatklinikk',
+      bunker: 'Du sitter i bunker', helbreding: 'Skadene dine helbredes', svak: 'Du er for svak til kriminelle handlinger'}[c.where] || (c.checking || !c.checked ? 'Du er sperret inne, sjekker hvor …' : 'Du er sperret inne, men spillet oppga ikke hvor');
+    const dur = t ? ` · ${ago(t) === 'nå' ? 'akkurat nå' : 'i ' + ago(t)}` : '';
+    alerts.unshift(`<span class="galert bad" title="${c.text ? esc(c.text) : ''}"><b>${head}</b>${dur}${c.text ? `<br><small>${esc(c.text)}</small>` : ''}${c.error ? `<br><small>${esc(c.error)}</small>` : ''}</span>`);
+  }
+  if (g.shot_at && Date.now() / 1000 - g.shot_at < 600) {
+    alerts.unshift(`<span class="galert bad">Noen skjøt på deg! (${ago(g.shot_at) === 'nå' ? 'nå nettopp' : ago(g.shot_at) + ' siden'})</span>`);
+    if (alertOn('shot')) notifyOnce('shot-' + g.shot_at, 'Gambino Mafia', 'Noen skjøt på deg!', 'fight');
+  }
+  for (const x of liveItems(g).filter(x => x.at)) alerts.push(hk('live:' + x.k, `<span class="galert">${esc(x.txt)}</span>`));
+  for (const a of aucOutbid(g)) alerts.push(hk('a:now', `<span class="galert bad">Overbudt på auksjon: ${esc(a.title || '#' + a.id)}${a.high_user ? ` (${esc(a.high_user)}, ${money(a.high_bid)})` : ''}</span>`));
+  if (g.companyPayout) alerts.push('<span class="galert">Firma: utbetaling klar!</span>');
+  if (g.pokerResult) alerts.push('<span class="galert">5-korts poker: resultat!</span>');
+  if (g.airRaidMessage) alerts.push(`<span class="galert bad">Flyangrep${g.airRaidMessageText ? ': ' + esc(String(g.airRaidMessageText).replace(/<[^>]+>/g, '')) : ''}</span>`);
+  for (const [k, v] of Object.entries(g.counters || {})) {
+    if (!v) continue;
+    const c = COUNTERS[k];
+    alerts.push(`<span class="galert">${c ? `${c[0]}: ${v} ${v === 1 ? c[1] : c[2]}` : `${esc(k)}: ${v}`}</span>`);
+  }
+  const n = g.narko;
+  if (n && n.done) {
+    // Alt kjøpt: varsle først når reise er klar (strømmen eller nedtellingen på «Min side»)
+    const rIt = tm && tm.items.find(it => it.label === 'Reise');
+    const rSt = rIt ? timerState(rIt, tm.fetched, r) : {on: r.travel === true};
+    const canTravel = !confined && (r.travel === true || (r.travel !== false && rSt.on));
+    if (canTravel) {
+      alerts.unshift('<span class="galert go"><b>Alt kjøpt i Medellín – du kan reise til Dubai nå</b></span>');
+      notifyOnce('narko-' + Math.round(n.done_since || 0), 'Alt kjøpt i Medellín', 'Du kan reise til Dubai nå.');
+    } else {
+      alerts.unshift(`<span class="galert"${rSt.until ? ` data-until="${rSt.until}"` : ''}>Alt kjøpt i Medellín · reise klar om <b>${rSt.until ? mmss(rSt.until - Date.now() / 1000) : '…'}</b></span>`);
+    }
+  }
+  const td = g.cash_today;
+  const stat = (k, html) => hk(k, html);
+  const anyStat = editing || GSTATS.some(([k]) => shown(k));
+  put($('gameBox'), `<div class="ch"><h2>Akkurat nå</h2><span>${g.cashStatus ? esc(g.cashStatus) + ' · ' : ''}${g.city ? 'By: ' + esc(g.city) + ' · ' : ''}oppdatert ${ago(g.seen) === 'nå' || !g.seen ? 'nå' : ago(g.seen) + ' siden'}</span></div>
+    <div class="gstats" ${anyStat ? '' : 'hidden'}>
+      ${stat('hand', `<div><b>${money(g.cashHand)}</b><small>på hånd</small></div>`)}
+      ${stat('bank', `<div><b>${money(g.cashBank)}</b><small>i banken</small></div>`)}
+      ${stat('today', `<div><b class="${td > 0 ? 'win' : td < 0 ? 'loss' : ''}">${td == null ? '–' : (td > 0 ? '+' : '') + money(td)}</b><small>i dag${g.cash_since ? ` (siden ${g.cash_since})` : ''}</small></div>`)}
+      ${stat('health', `<div><b>${g.health ?? '–'} %</b><small>helse</small></div>`)}
+      ${stat('bullets', `<div><b>${g.bullets == null ? '–' : nf.format(g.bullets)}</b><small>kuler${g.bcFireBullets ? ` · BC ${nf.format(g.bcFireBullets)}` : ''}</small></div>`)}
+      ${stat('points', `<div><b>${g.points == null ? '–' : nf.format(g.points)}</b><small>poeng</small></div>`)}
+    </div>
+    ${acts ? `<div class="gacts">${acts}</div>` : ''}
+    ${alerts.length ? `<div class="galerts">${alerts.join('')}</div>` : ''}`);
+}
+setInterval(() => { if (gameG && !document.hidden) renderGame(gameG); }, 15000);
+// ---------- Mer fra spillet: eiendeler, sesong, lotto/poker/stemmer, utstyr (hentes fra vanlige spillersider) ----------
+const dhm = sec => { sec = Math.max(0, Math.round(sec)); const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  return d ? `${d} d ${h} t` : h ? `${h} t ${m} min` : mmss(sec); };
+const cd = (at) => `<b data-cd="${at}">${dhm(at - Date.now() / 1000)}</b>`;   // nedtelling til et tidspunkt (sek)
+setInterval(() => document.querySelectorAll('[data-cd]').forEach(el => { const l = Number(el.dataset.cd) - Date.now() / 1000; el.textContent = l > 0 ? dhm(l) : 'nå'; }), 1000);
+const fetchedTxt = x => x && x.fetched ? `oppdatert ${ago(x.fetched) === 'nå' ? 'nå' : ago(x.fetched) + ' siden'}` : '';
+// Felt fra live-strømmen utover penger/handlinger. Alt kontoen får, også crew-felt. Ukjente felt vises med navnet sitt.
+const LIVE_LABELS = {newPmCount: ['Nye meldinger', 'count'], newLogCount: ['Nytt i loggen', 'count'], newPMSound: 'Ny melding', systemMessagesSound: 'Systemmelding',
+  newPHPErrorNotice: 'Ny PHP-feil', newTrelloTaskNotice: 'Ny sak i GM Hub', supportSound: 'Ny supportsak', mailSupportSound: 'Ny e-post til support',
+  newsDraftSound: 'Nytt nyhetsutkast', newsDraftEditedSound: 'Nyhetsutkast endret', newsDraftApprovedSound: 'Nyhetsutkast godkjent',
+  newsDraftCommentSound: 'Ny kommentar på nyhetsutkast', airRaidSound: 'Flyalarm', newShotSound: null};
+const BADGE_LABELS = {trello_hub: 'GM Hub Kanban', user_online: null};
+const PING_SEC = 600;
+function liveItems(g) {
+  const out = [], live = g?.live || {}, pings = g?.pings || {}, now = Date.now() / 1000;
+  for (const [k, v] of Object.entries(live)) {
+    const lab = LIVE_LABELS[k];
+    if (lab === null) continue;
+    if (Array.isArray(lab) || (typeof v === 'number' && !lab)) { if (v) out.push({k, txt: `${Array.isArray(lab) ? lab[0] : k}: ${nf.format(v)}`}); continue; }
+    const at = pings[k];
+    if (v === true || (at && now - at < PING_SEC)) out.push({k, txt: lab || k, at});
+    else if (typeof v === 'string' && v) out.push({k, txt: `${lab || k}: ${v}`});
+  }
+  for (const [k, v] of Object.entries(g?.profile?.side?.badges || {})) if (BADGE_LABELS[k] !== null && v) out.push({k: 'b:' + k, txt: `${BADGE_LABELS[k] || k}: ${v}`});
+  return out;
+}
+// GM Hub-saker (Klar til test / Til diskusjon): nummer, prioritet, miljø, sjekkliste, kommentarer. Antall og sortering per kort.
+const hubOpt = cat => ({n: Number(localStorage.getItem('hubN_' + cat) ?? 10), sort: localStorage.getItem('hubSort_' + cat) || 'pri'});
+const PRI_TXT = {1: 'Pri 1', 2: 'Pri 2', 3: 'Pri 3', 4: 'Pri 4', 5: 'Pri 5'};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-hubn],[data-hubsort]'); if (!b) return;
+  if (b.dataset.hubn != null) localStorage.setItem('hubN_' + b.dataset.cat, b.dataset.hubn);
+  else localStorage.setItem('hubSort_' + b.dataset.cat, b.dataset.hubsort);
+  extraSig = ''; renderExtra(gameG);
+});
+function hubCard(id, cat, h2, data, notes) {
+  const el = $(id), cards = data.cards || [];
+  el.hidden = !cards.length;
+  if (el.hidden) return;
+  const o = hubOpt(cat);
+  const priOf = c => c.priority ?? (/^Pri (\d)/.exec(c.listName || '') || [])[1] ?? 9;
+  const sorted = [...cards].sort(o.sort === 'pri' ? (a, b) => priOf(a) - priOf(b) || String(b.dateLastActivity).localeCompare(String(a.dateLastActivity))
+    : (a, b) => String(b.dateLastActivity).localeCompare(String(a.dateLastActivity)));
+  const main = sorted.filter(c => !c.isBacklog), back = sorted.filter(c => c.isBacklog);
+  const cut = xs => o.n ? xs.slice(0, o.n) : xs;
+  const counts = {}; cards.forEach(c => { const p = priOf(c); if (p !== 9) counts[p] = (counts[p] || 0) + 1; });
+  const row = c => {
+    const p = priOf(c), bits = [];
+    if (c.envLabel) bits.push(esc(c.envLabel));
+    if (c.listName && cat === 'discuss' && !/^Pri \d/.test(c.listName)) bits.push(esc(c.listName));
+    if (c.checkItemsTotal) bits.push(`✓ ${c.checkItemsDone || 0}/${c.checkItemsTotal}`);
+    if (c.commentsCount) bits.push(`💬 ${c.commentsCount}${c.unreadCommentCount ? ` <b class="win">(${c.unreadCommentCount} ny${c.unreadCommentCount > 1 ? 'e' : ''})</b>` : ''}`);
+    if (c.unreadMentionCount) bits.push(`<b class="win">@ ${c.unreadMentionCount}</b>`);
+    if (c.testWaitDays) bits.push(`venter ${c.testWaitDays} d`);
+    if (c.dueLabelShort) bits.push(`frist ${esc(c.dueLabelShort)}`);
+    if (c.votes) bits.push(`👍 ${c.votes}`);
+    return `<li><span><code class="hubid">${esc(c.shortGmId || '')}</code> ${esc(c.name)}<br><small>${bits.join(' · ')}${c.labels && c.labels.length ? ` · ${c.labels.map(esc).join(', ')}` : ''}</small></span>
+      <span>${p !== 9 ? `<span class="pri pri${p}" title="${esc(c.priorityTitle || '')}">${PRI_TXT[p] || 'Pri ' + p}</span>` : ''}</span></li>`;
+  };
+  const title = (notes[0] && notes[0].title.replace(/^💬\s*/, '')) || `${cards.length} saker`;
+  put(el, `<div class="ch"><h2>${h2}</h2><span>${Object.keys(counts).sort().map(p => `${counts[p]} i Pri ${p}`).join(' · ')}</span></div>
+    <p style="margin:0 0 8px;font:600 20px/1.2 var(--cond)">${esc(title)}</p>
+    <div class="gopts" style="margin:0 0 6px">
+      <span class="seg-btns">${[['pri', 'Prioritet'], ['new', 'Sist endret']].map(([v, l]) => `<button type="button" data-cat="${cat}" data-hubsort="${v}" aria-pressed="${o.sort === v}">${l}</button>`).join('')}</span>
+      <span class="seg-btns">${[5, 10, 20, 0].map(n => `<button type="button" data-cat="${cat}" data-hubn="${n}" aria-pressed="${o.n === n}">${n || 'Alle'}</button>`).join('')}</span>
+    </div>
+    ${main.length ? `<ul class="xl">${cut(main).map(row).join('')}</ul>` : ''}
+    ${o.n && main.length > o.n ? `<p class="muted-s" style="margin:6px 0 0">${main.length - o.n} til, velg «Alle» for å se dem.</p>` : ''}
+    ${back.length ? `<p class="glabel" style="margin:12px 0 4px">Fra backlog</p><ul class="xl">${cut(back).map(row).join('')}</ul>` : ''}`);
+}
+let extraSig = '';
+function renderExtra(g) {
+  const ex = (g && g.extra) || {}, side = g?.profile?.side || {}, me = state?.gm?.game?.profile?.user?.name;
+  const sig = JSON.stringify([ex, side, g?.live, g?.pings, me, editing, [...gHide], Math.floor(Date.now() / 60000)]);
+  if (sig === extraSig) return; extraSig = sig;
+  // Eiendeler og inntekt
+  const fi = ex.firma, as = ex.assets, bu = ex.bullets;
+  $('econ').hidden = !fi && !as && !bu;
+  if (!$('econ').hidden) {
+    const facs = bu?.factories || [];
+    const items = (as?.items || []).filter(x => !/^Firma/.test(x.type)).map(x => {
+      // Eiendeler-siden i spillet viser 0 kuler for kulefabrikken; bruk tallene fra oversikten over kulefabrikker
+      const f = /^Kulefabrikk/.test(x.type) && facs.find(f => f.city === x.city && (!me || f.owner === me));
+      return f ? {...x, detail: `${f.name} · ${nf.format(f.bullets ?? 0)} kuler · ${nf.format(f.backfire ?? 0)} backfire`} : x;
+    });
+    const plant = items.filter(x => /plantasje/i.test(x.type)), other = items.filter(x => !/plantasje/i.test(x.type));
+    const plantSum = plant.reduce((t, x) => t + (Number(String(x.detail).replace(/\D/g, '')) || 0), 0);
+    put($('econ'), `<div class="ch"><h2>Eiendeler og inntekt</h2><span>${fetchedTxt(fi || as)}</span></div>
+      ${fi ? hk('x:firma', `<div class="prow"><p class="glabel" style="margin:0 0 4px">Firma</p><ul class="xl">${fi.owned.map(r => `<li><span>${r.count} × ${esc(r.name)}<br><small>${esc(r.per)} per stk</small></span><span>${r.next != null ? `neste om ${cd(fi.fetched + r.next)}` : ''}</span></li>`).join('') || '<li class="muted">Du eier ingen firma.</li>'}</ul>
+        ${fi.pant ? `<small class="muted-s">${esc(fi.pant)}</small>` : ''}</div>`) : ''}
+      ${plant.length ? hk('x:plant', `<div class="prow"><p class="glabel" style="margin:0 0 4px">Narkoplantasjer · profitt ${money(plantSum)}</p><ul class="xl">${plant.map(x => `<li><span>${esc(x.type.replace(/plantasje$/i, ''))} <small>${esc(x.city)}</small></span><span>${esc(String(x.detail).replace(/^Profitt:\s*/, ''))}</span></li>`).join('')}</ul></div>`) : ''}
+      ${other.length ? hk('x:assets', `<div class="prow"><p class="glabel" style="margin:0 0 4px">Andre eiendeler</p><ul class="xl">${other.map(x => `<li><span>${esc(x.type)} <small>${esc(x.city)}</small></span><span>${esc(x.detail)}</span></li>`).join('')}</ul></div>`) : ''}
+      ${facs.length ? hk('x:facs', `<div class="prow"><p class="glabel" style="margin:0 0 4px">Kuler i alle byer</p><ul class="xl">${facs.map(f => `<li class="${f.owner === me ? 'me-row' : ''}"><span>${esc(f.city)}${f.city === g.city ? ' <small>(du er her)</small>' : ''}<br><small>${esc(f.name)} · ${esc(f.owner)} · backfire ${nf.format(f.backfire ?? 0)}</small></span><span>${nf.format(f.bullets ?? 0)} stk<br><small>${f.price ? money(f.price) : '–'}${f.price_family ? ' · familie ' + money(f.price_family) : ''}</small></span></li>`).join('')}</ul></div>`) : ''}
+      ${bu && !facs.length ? hk('x:bullets', `<div class="kv"><div><b>${bu.available == null ? '–' : nf.format(bu.available)}</b><small>kuler til salgs i ${esc(g.city || 'byen')}${bu.owner ? ' · ' + esc(bu.owner) : ''}</small></div><div><b>${bu.price ? money(bu.price) : '–'}</b><small>per kule</small></div></div>`) : ''}`);
+  }
+  // Sesong
+  const se = ex.season;
+  $('season').hidden = !se;
+  if (se) {
+    put($('season'), `<div class="ch"><h2>Sesong ${esc(se.no)}</h2><span>${se.end ? `slutter om ${cd(se.end)}` : esc(se.dates)}</span></div>
+      ${hk('x:stop', `<p class="glabel" style="margin:0 0 4px">Sammenlagt</p><ul class="xl">${se.top.map(t => `<li class="${t.name === me ? 'me-row' : ''}"><span>${t.pos}. ${esc(t.name)}</span><span>${esc(t.score)} poeng</span></li>`).join('')}</ul>`)}
+      ${hk('x:scats', `<p class="glabel" style="margin:12px 0 4px">Din plassering</p><ul class="xl">${se.cats.map(c => `<li><span>${esc(c.name)}<br><small>${esc(c.stat || '–')}${c.leader && c.leader.name !== me ? ` · leder: ${esc(c.leader.name)} ${esc(c.leader.stat)}` : ''}</small></span><span><b class="${c.place === '1' ? 'win' : ''}" style="font:600 20px/1 var(--cond)">#${esc(c.place || '–')}</b></span></li>`).join('')}</ul>`)}`);
+  }
+  // Lotto, poker og stemmer
+  const lo = ex.lotto, pk = ex.poker, vo = ex.vote;
+  $('luck').hidden = !lo && !pk && !vo && side.votes == null;
+  if (!$('luck').hidden) {
+    const votes = vo ? [vo.done, vo.total] : side.votes;
+    put($('luck'), `<div class="ch"><h2>Lotto, poker og stemmer</h2><span>${fetchedTxt(lo || pk)}</span></div>
+      <div class="kv">
+        ${lo ? hk('x:draw', `<div>${lo.next != null ? cd(lo.fetched + lo.next) : '<b>–</b>'}<small>til neste lottotrekning</small></div>`) : ''}
+        ${lo ? hk('x:tickets', `<div><b>${nf.format(lo.tickets)}</b><small>dine lodd${lo.ticket ? ' · ' + money(lo.ticket) + ' per lodd' : ''}</small></div>`) : ''}
+        ${lo && lo.first ? hk('x:first', `<div><b>${money(lo.first)}</b><small>førstepremie</small></div>`) : ''}
+        ${lo && lo.pot ? hk('x:pot', `<div><b>${money(lo.pot)}</b><small>Eurojackpot-pott</small></div>`) : ''}
+        ${pk ? hk('x:poker', `<div><b class="${pk.balance > 0 ? 'win' : pk.balance < 0 ? 'loss' : ''}">${pk.balance > 0 ? '+' : ''}${money(pk.balance)}</b><small>5-korts poker totalt · ${nf.format(pk.played || 0)} spill</small></div>`) : ''}
+        ${votes ? hk('x:votes', `<div><b class="${votes[0] >= votes[1] ? 'win' : ''}">${votes[0]} / ${votes[1]}</b><small>stemt i dag${vo && vo.streak != null ? ' · ' + vo.streak + ' fulle runder på rad' : ''}</small></div>`) : ''}
+        ${side.holdem != null ? hk('x:holdem', `<div><b>${side.holdem}</b><small>spiller Texas Hold'em nå</small></div>`) : ''}
+      </div>`);
+  }
+  // Varsler fra spillet: varselboksene i høyremenyen + live-felt (alt kontoen får se)
+  const allN = side.notices || [], nts = allN.filter(n => !n.cat || n.cat === 'other'), li = liveItems(g);
+  const ncard = (id, cat, h2, empty) => {
+    const ns = allN.filter(n => n.cat === cat), el = $(id);
+    el.hidden = !ns.length && !empty;
+    if (el.hidden) return;
+    const cnt = ns.map(n => (n.title.match(/\d+/) || [])[0]).filter(Boolean).join(' + ');
+    const items = ns.flatMap(n => n.items || []), main = items.filter(i => !i.backlog), back = items.filter(i => i.backlog);
+    const list = xs => `<ul class="xl">${xs.map(i => `<li><span>${esc(i.t)}</span></li>`).join('')}</ul>`;
+    put(el, `<div class="ch"><h2>${h2}</h2><span>${ns.flatMap(n => n.sub).map(esc).join(' · ')}</span></div>
+      ${ns.length ? ns.map(n => `<p style="margin:0 0 8px;font:600 20px/1.2 var(--cond)">${esc(n.title.replace(/^💬\s*/, ''))}</p>`).join('') : `<p class="muted" style="margin:0">${empty}</p>`}
+      ${main.length ? list(main) : ''}
+      ${back.length ? `<p class="glabel" style="margin:12px 0 4px">Fra backlog</p>${list(back)}` : ''}
+      ${cat === 'test' && ns.some(n => /(\d+)/.test(n.title) && Number(n.title.match(/(\d+)/)[1]) > main.length) && main.length ? `<p class="muted-s" style="margin:8px 0 0">Spillet viser bare de ${main.length} første sakene her.</p>` : ''}
+      ${cat === 'family' && g?.profile?.family?.['Medlem av'] ? `<p class="muted-s" style="margin:8px 0 0">${esc(g.profile.family['Medlem av'])} · ${esc(g.profile.family['Stilling'] || '')}${g.profile.family['Medlemmer (a/tot)'] ? ' · ' + esc(g.profile.family['Medlemmer (a/tot)']) + ' medlemmer' : ''}</p>` : ''}`);
+  };
+  ncard('nFamily', 'family', 'Familie', null);
+  if (ex.hubdiscuss) hubCard('nDiscuss', 'discuss', 'Til diskusjon', ex.hubdiscuss, allN.filter(n => n.cat === 'discuss'));
+  else ncard('nDiscuss', 'discuss', 'Til diskusjon', null);
+  if (ex.hubtest) hubCard('nTest', 'test', 'Klar til test', ex.hubtest, allN.filter(n => n.cat === 'test'));
+  else ncard('nTest', 'test', 'Klar til test', null);
+  $('notices').hidden = !nts.length && !li.length;
+  if (!$('notices').hidden) {
+    put($('notices'), `<div class="ch"><h2>Varsler fra spillet</h2><span>${nts.length + li.length} nå</span></div>
+      ${li.length ? `<div class="gacts" style="margin:0 0 10px">${li.map(x => hk('live:' + x.k, `<span class="gact on">${esc(x.txt)}${x.at ? `<b class="muted">${ago(x.at) === 'nå' ? 'nå' : ago(x.at) + ' siden'}</b>` : ''}</span>`)).join('')}</div>` : ''}
+      <ul class="alist">${nts.map(n => hk('n:' + n.title.replace(/\d+/g, '#'), `<li><div class="t"><span><b>${esc(n.title)}</b></span><span class="muted-s">${esc(n.sub.join(' · '))}</span></div>
+        ${n.items.length ? `<ul class="xl" style="margin-top:4px">${n.items.map(i => `<li><span><small>• ${esc(i)}</small></span></li>`).join('')}</ul>` : ''}</li>`)).join('')}</ul>`);
+  }
+  // Utstyr og status
+  $('gear').hidden = !side.weapon && !side.defence && side.streak == null;
+  if (!$('gear').hidden) {
+    const wear = side.weapon && parseFloat((side.weapon.info.match(/([\d.,]+)\s*%/) || [])[1]?.replace(',', '.'));
+    const sec = side.residence && (side.residence.info.match(/(\d+)\s*%/) || [])[1];
+    const extraB = side.defence && (side.defence.info.match(/([\d ]+) ekstra kuler/) || [])[1];
+    put($('gear'), `<div class="ch"><h2>Utstyr og status</h2></div>
+      ${side.weapon ? hk('x:weapon', `<div class="prow"><div class="t"><b>${esc(side.weapon.name)}</b><small>våpen${wear != null && !isNaN(wear) ? ` · tilstand ${wear.toFixed(1).replace('.', ',')} %` : ''}</small></div>${wear != null && !isNaN(wear) ? `<div class="${wear < 25 ? 'lowwear' : ''}">${bar(wear)}</div>` : ''}</div>`) : ''}
+      <div class="kv">
+        ${side.defence ? hk('x:defence', `<div><b>${esc(side.defence.name)}</b><small>forsvar${extraB ? ' · ' + esc(extraB.trim()) + ' ekstra kuler for å ta deg' : ''}</small></div>`) : ''}
+        ${side.residence ? hk('x:residence', `<div><b>${esc(side.residence.name)}</b><small>bosted${sec ? ' · ' + sec + ' % innbruddssikring' : ''}</small></div>`) : ''}
+        ${side.streak != null ? hk('x:streak', `<div><b>${side.streak} 🔥</b><small>dager innlogget på rad</small></div>`) : ''}
+        ${side.online != null ? hk('x:online', `<div><b>${side.online}</b><small>brukere pålogget</small></div>`) : ''}
+      </div>`);
+  }
+}
+
+// ---------- Auksjoner du er med i (serveren bare leser auksjonslisten fra spillet; appen byr aldri) ----------
+const AUC_RES = {won: ['Vunnet', 'win'], lost: ['Tapt', 'loss'], sold: ['Solgt', 'win'], unsold: ['Ikke solgt', 'muted'],
+  stopped: ['Stoppet av crew', 'loss'], removed: ['Fjernet før slutt', 'muted'], unknown: ['Ferdig', 'muted']};
+const aucAmt = (a, k) => a[k] != null ? money(a[k]) : a.txt && a.txt[k] ? esc(a.txt[k]) : '–';
+const aucWhen = t => { const d = new Date(t * 1000), p = n => String(n).padStart(2, '0');
+  return `${p(d.getDate())}.${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+// Nedtelling med enheter («20 min 49 s»), så den ikke ser ut som et klokkeslett
+const aucLeft = sec => { sec = Math.max(0, Math.round(sec)); const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return d ? `${d} d ${h} t` : h ? `${h} t ${m} min` : m ? `${m} min ${s} s` : `${s} s`; };
+const cdl = at => `<b data-cdl="${at}">${aucLeft(at - Date.now() / 1000)}</b>`;
+setInterval(() => document.querySelectorAll('[data-cdl]').forEach(el => { const l = Number(el.dataset.cdl) - Date.now() / 1000; el.textContent = l > 0 ? aucLeft(l) : 'nå'; }), 1000);
+const aucOutbid = g => ((g && g.auctions && g.auctions.mine) || []).filter(a => a.bidder && a.lead === false);
+document.addEventListener('click', e => {
+  if (!e.target.closest('[data-aucothers]')) return;
+  localStorage.setItem('aucOthers', localStorage.getItem('aucOthers') === '1' ? '0' : '1');
+  renderAuctions(gameG);
+});
+function renderAuctions(g) {
+  const el = $('auctions'), A = g && g.auctions;
+  el.hidden = !A;
+  if (!A) return;
+  const now = Date.now() / 1000;
+  const mine = A.mine || [], others = A.others || [], hist = A.history || [];
+  const bids = mine.filter(a => a.bidder), lead = bids.filter(a => a.lead), out = aucOutbid(g);
+  const tied = bids.reduce((t, a) => t + (a.my_bid || 0), 0), back = out.reduce((t, a) => t + (a.my_bid || 0), 0);
+  const ends = a => !a.end_at ? '' : a.end_at > now ? `slutter om ${cdl(a.end_at)}` : 'slutter nå';
+  const nbids = a => `${nf.format(a.total_bids || 0)} bud`;
+  const row = a => {
+    const st = [];
+    if (a.seller) st.push('<b class="me-row">Du selger</b>');
+    else if (a.lead) st.push('<b class="win">Du leder</b>');
+    else if (a.lead === false) st.push(`<b class="loss">Overbudt${a.high_user ? ' av ' + esc(a.high_user) : ''}</b>`);
+    else st.push('<b>Du har budt</b>');
+    if (a.bidder && a.my_bid != null) st.push('ditt bud ' + money(a.my_bid));
+    if (a.bidder && !a.lead && a.suggestion) st.push(`neste bud minst ${nf.format(a.suggestion)} €`);
+    if (a.seller) {
+      st.push('utropspris ' + aucAmt(a, 'bid_start'));
+      if (a.high_user) st.push('høyeste: ' + esc(a.high_user));
+      if (a.net) st.push(`≈ ${money(a.net)} til deg etter 15 % skatt`);
+    } else if (a.enlister) st.push('selger ' + esc(a.enlister));
+    st.push(nbids(a));
+    const soon = a.end_at && a.end_at > now && a.end_at - now < 1800;
+    return `<li><span>${esc(a.title || 'Auksjon #' + a.id)}<br><small>${st.join(' · ')}</small>${soon ? `<br><small class="loss">Under 30 min igjen: nye bud forlenger auksjonen${a.renew ? ' (' + esc(a.renew) + ')' : ''}</small>` : ''}</span>
+      <span><b>${aucAmt(a, 'high_bid')}</b><br><small>${ends(a)}</small></span></li>`;
+  };
+  const other = a => `<li><span>${esc(a.title || 'Auksjon #' + a.id)}<br><small>${a.enlister ? 'selger ' + esc(a.enlister) + ' · ' : ''}${nbids(a)}${a.high_user ? ' · høyeste: ' + esc(a.high_user) : ''}</small></span>
+      <span><b>${a.high_bid != null || (a.txt && a.txt.high_bid) ? aucAmt(a, 'high_bid') : aucAmt(a, 'bid_start')}</b><br><small>${ends(a)}</small></span></li>`;
+  const past = a => {
+    const [txt, cls] = AUC_RES[a.result] || AUC_RES.unknown;
+    const d = a.result === 'won' ? `for ${aucAmt(a, 'high_bid')}`
+      : a.result === 'lost' ? `${a.high_user ? 'vinner ' + esc(a.high_user) + ' · ' : ''}${aucAmt(a, 'high_bid')}${a.my_bid != null ? ' · ditt bud ' + money(a.my_bid) + ' kommer tilbake' : ''}`
+      : a.result === 'sold' ? `for ${aucAmt(a, 'high_bid')}${a.high_user ? ' til ' + esc(a.high_user) : ''}${a.net ? ` · ≈ ${money(a.net)} til deg` : ''}`
+      : a.result === 'unsold' ? 'ingen bud' : '';
+    return `<li><span>${esc(a.title || 'Auksjon #' + a.id)}<br><small>${d}${a.confirmed ? '' : `${d ? ' · ' : ''}siste kjente stand`}</small></span>
+      <span><b class="${cls}">${txt}</b><br><small>${a.closed_at ? aucWhen(a.closed_at) : ''}</small></span></li>`;
+  };
+  const showOthers = localStorage.getItem('aucOthers') === '1';
+  put(el, `<div class="ch"><h2>Auksjoner</h2><span>${A.count ? A.count + ' aktive · ' : ''}${A.fetched ? fetchedTxt(A) : 'ikke hentet ennå'}</span></div>
+    ${bids.length ? hk('a:sum', `<div class="kv" style="margin:0 0 6px">
+      <div><b class="${lead.length ? 'win' : ''}">${lead.length}</b><small>du leder</small></div>
+      <div><b class="${out.length ? 'loss' : ''}">${out.length}</b><small>overbudt</small></div>
+      <div><b>${money(tied)}</b><small>bundet i bud${back ? ` · ${money(back)} kommer tilbake når auksjonene er ferdige` : ''}</small></div>
+    </div>`) : ''}
+    ${mine.length ? hk('a:mine', `<div><p class="glabel" style="margin:0 0 4px">Du er med i</p><ul class="xl">${mine.map(row).join('')}</ul></div>`)
+      : `<p class="muted" style="margin:0">${others.length ? 'Du er ikke med i noen av de aktive auksjonene.' : 'Ingen aktive auksjoner nå.'} Når du byr på eller selger noe, dukker det opp her.</p>`}
+    ${others.length ? hk('a:others', `<div><p class="glabel">Andre aktive · <button type="button" class="linkbtn" data-aucothers="1">${showOthers ? 'skjul' : 'vis ' + others.length}</button></p>${showOthers ? `<ul class="xl">${others.map(other).join('')}</ul>` : ''}</div>`) : ''}
+    ${hist.length ? hk('a:hist', `<div><p class="glabel">Ferdige</p><ul class="xl">${hist.slice(0, 10).map(past).join('')}</ul></div>`) : ''}`);
+  if (alertOn('auction')) {
+    for (const a of out) if (a.outbid_at && now - a.outbid_at < 900)
+      notifyOnce(`auc-out-${a.id}-${a.outbid_at}`, 'Auksjon', `${a.high_user || 'Noen'} bød over deg på ${a.title}: ${money(a.high_bid)}`, 'fight');
+    for (const a of mine) if (a.end_at && a.end_at > now && a.end_at - now < 1800)
+      notifyOnce(`auc-30-${a.id}`, 'Auksjon', `Under 30 min igjen: ${a.title}`);
+    for (const a of hist) if (a.confirmed && a.closed_at && now - a.closed_at < 900 && (a.result === 'won' || a.result === 'sold'))
+      notifyOnce(`auc-${a.result}-${a.id}`, 'Auksjon', a.result === 'won' ? `Du vant ${a.title} for ${money(a.high_bid)}` : `${a.title} ble solgt for ${money(a.high_bid)}`);
+  }
+}
+
+// ---------- Detektiv: siste søk fra «Standard detektiv» (serveren leser bare siden; appen starter aldri søk) ----------
+const detWhen = t => { if (!t) return ''; const d = new Date(t * 1000), n = new Date(), p = x => String(x).padStart(2, '0');
+  const day = new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime() / 1000, hm = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  return t >= day ? 'i dag ' + hm : t >= day - 86400 ? 'i går ' + hm
+    : `${p(d.getDate())}.${p(d.getMonth() + 1)}${d.getFullYear() !== n.getFullYear() ? '.' + d.getFullYear() : ''} ${hm}`; };
+const DET_TYPE = {info: 'Informasjonssøk', city: 'Bysøk'};
+const detAt = it => esc(detWhen(it.at) || it.when || '');
+// Informasjonssøk på én linje
+function detInfo(it) {
+  const s = [];
+  if (it.bunker) s.push('i bunker');
+  if (it.nothing) s.push('ingen bosted eller forsvar');
+  if (it.residence) s.push(esc(it.residence));
+  if (it.defence) s.push(`${esc(it.defence)}${it.bullets != null ? ` (${nf.format(it.bullets)} kuler)` : ''}`);
+  if (it.family_bullets) s.push(`familieforsvar ${nf.format(it.family_bullets)} kuler`);
+  if (it.chance != null) s.push(`${it.chance} % ved drap`);
+  if (it.cs) s.push(`${it.cs} motettertningsagenter${it.delay ? ` (${aucLeft(it.delay)})` : ''}`);
+  return s.join(' · ') || 'ingen opplysninger';
+}
+// Bysøk på én linje: bare byen spilleren trolig er i, og byen en uenig kollega peker på
+function detCity(it) {
+  const s = [it.likely ? `<b>${esc(it.likely)}</b>` : it.unsure ? 'usikker på byen' : 'ikke sett i noen by'];
+  if (it.second) s.push(`${esc(it.second.name)} ${it.likely ? 'er uenig: ' : 'mener '}<b>${esc(it.second.city)}</b>`);
+  return s.join(' · ');
+}
+// Siste søk av én type: det siste som lyktes, med en merknad hvis et nyere søk av samme type mislyktes
+function detRow(kind, all) {
+  if (!all.length) return '';
+  const ok = all.find(it => it.ok), show = ok || all[0], newer = ok && all[0] !== ok ? all[0] : null;
+  const seen = kind === 'city' && show.likely && (show.cities || []).find(c => c.city === show.likely);
+  const tip = [show.detective ? 'Detektiv ' + show.detective : '', seen && seen.seen ? `sist sett i ${seen.city} ${detWhen(seen.seen)}` : '',
+    newer ? `nyere søk ${detWhen(newer.at)} mislyktes` : ''].filter(Boolean).join(' · ');
+  const txt = !show.ok ? '<span class="loss">mislyktes</span>' : kind === 'info' ? detInfo(show) : detCity(show);
+  return `<div class="drow"${tip ? ` title="${esc(tip)}"` : ''}><span><i class="dtag">${kind === 'info' ? 'Info' : 'By'}</i>${txt}${newer ? ' <small>· nyere søk mislyktes</small>' : ''}</span><small>${detAt(show)}</small></div>`;
+}
+// Søkehistorikken gruppert per spiller (nyeste først). Crate-resultater o.l. står for seg der de hører hjemme i tid.
+function detGroups(items) {
+  const out = [], by = new Map();
+  for (const it of items) {
+    if (it.target && (DET_TYPE[it.kind] || it.dead)) {
+      let g = by.get(it.target);
+      if (!g) { g = {target: it.target, items: []}; by.set(it.target, g); out.push(g); }
+      g.items.push(it);
+    } else out.push({other: it});
+  }
+  return out;
+}
+function detPlayer(g) {
+  const s = g.items.filter(it => DET_TYPE[it.kind]), dead = g.items.find(it => it.dead);
+  return `<div class="dpl"><div class="dhd"><b>${esc(g.target)}</b>${dead ? `<small class="loss">drept eller deaktivert ${detAt(dead)}</small>` : ''}</div>
+    ${detRow('info', s.filter(it => it.kind === 'info'))}${detRow('city', s.filter(it => it.kind === 'city'))}</div>`;
+}
+const detOther = it => `<div class="dpl"><div class="dhd"><b>${esc(it.type || 'Detektiv')}</b><small>${detAt(it)}</small></div>
+  <div class="drow"><span>${esc((it.kind === 'crate' ? it.lines.slice(1) : it.lines || []).join(' '))}</span></div></div>`;
+function renderDetective(g) {
+  const el = $('detective'), D = g && g.extra && g.extra.detective;
+  el.hidden = !D;
+  if (!D) return;
+  const now = Date.now() / 1000, items = D.items || [], act = D.active || [], groups = detGroups(items);
+  const players = groups.filter(x => x.target).length;
+  const head = [D.total != null ? `${nf.format(D.total)} søk totalt` : '', fetchedTxt(D)].filter(Boolean).join(' · ');
+  put(el, `<div class="ch"><h2>Detektiv</h2><span>${head}</span></div>
+    ${act.length ? hk('d:active', `<div><p class="glabel" style="margin:0 0 2px">Pågående søk</p>${act.map(a => `<div class="drow"><span>${esc(a.type || 'Søk')} etter <b>${esc(a.target || '?')}</b></span>
+      <small>${a.ends_at && a.ends_at > now ? `ferdig om ${cdl(a.ends_at)}` : 'ferdig, henter resultatet …'}</small></div>`).join('')}</div>`) : ''}
+    ${groups.length ? hk('d:last', `<div><p class="glabel" style="margin:${act.length ? 10 : 0}px 0 0">Siste søk per spiller · ${players} ${players === 1 ? 'spiller' : 'spillere'}</p>
+      ${groups.map(x => x.target ? detPlayer(x) : detOther(x.other)).join('')}</div>`)
+      : `<p class="muted" style="margin:0">Ingen detektivsøk ennå. Når du søker etter en spiller under «Standard detektiv» i spillet, kommer resultatet her.</p>`}
+    ${D.detectives != null ? hk('d:stat', `<p class="muted-s" style="margin:8px 0 0">${D.detectives} aktive detektiver${D.chance_info != null ? ` · sjanse ${D.chance_info} % for informasjonssøk og ${D.chance_city} % for bysøk` : ''}${items.length ? ` · viser de ${items.length} siste søkene` : ''}</p>`) : ''}`);
+}
+
+// ---------- Tilpass rett på siden: skjul/fell sammen kort, skru av enkelttall ----------
+let editing = false;
+let collapsed = new Set(JSON.parse(localStorage.getItem('gmCollapsed') || '[]'));
+const saveHide = () => localStorage.setItem('gmHide', JSON.stringify([...gHide]));
+const secName = k => (SECTIONS.find(x => x[0] === k) || [k, k])[1];
+// Merk et element som kan skrus av/på i Tilpass-modus (skjult = tomt utenfor Tilpass, gjennomstreket i Tilpass)
+function hk(key, html) {
+  if (!shown(key) && !editing) return '';
+  return html.replace(/^(\s*<\w+)/, `$1 data-hk="${esc(key)}"${shown(key) ? '' : ' data-hid="1"'}`).replace(/data-hid="1"( class=")?/, (m, c) => c ? 'class="hid ' : 'class="hid"');
+}
+const CARD_KIND = Object.fromEntries(['now', 'profile', 'ach', 'stats', 'econ', 'auctions', 'detective', 'season', 'luck', 'gear', 'notices', 'nfamily', 'ndiscuss', 'ntest'].map(k => [k, ['game', 'Spillet']]));
+function decorateCards() {
+  document.querySelectorAll('.card[data-sec]').forEach(card => {
+    const k = card.dataset.sec, head = card.querySelector(':scope > .ch');
+    card.classList.toggle('collapsed', collapsed.has(k));
+    if (!head || head.querySelector('.cardctl')) { const b = head && head.querySelector('[data-col]'), t = collapsed.has(k) ? '▸' : '▾'; if (b && b.textContent !== t) b.textContent = t; return; }
+    head.insertAdjacentHTML('beforeend', `<span class="cardctl"><button type="button" class="mv" data-mv="${k}" data-dir="-1" title="Flytt opp">↑</button><button type="button" class="mv" data-mv="${k}" data-dir="1" title="Flytt ned">↓</button><button type="button" class="sz" data-size="${k}"></button><button type="button" data-col="${k}" title="Fell sammen / åpne">${collapsed.has(k) ? '▸' : '▾'}</button><button type="button" class="x" data-hide="${k}" title="Skjul kortet">×</button></span>`);
+  });
+  document.querySelectorAll('#board [data-sec]').forEach(el => { if (el.draggable !== editing) el.draggable = editing; });
+  document.querySelectorAll('.cardctl [data-size]').forEach(b => { const w = sizeOf(b.dataset.size) === 'wide', t = w ? '⇥⇤' : '⇤⇥'; if (b.textContent !== t) b.textContent = t; b.title = w ? 'Gjør smal (halv bredde)' : 'Gjør bred (hele bredden)'; });
+  const top = document.querySelector('header.top');
+  if (top && !top.querySelector('.cardctl')) top.insertAdjacentHTML('beforeend', '<span class="cardctl topctl"><button type="button" class="mv" data-mv="fchead" data-dir="-1" title="Flytt opp">↑</button><button type="button" class="mv" data-mv="fchead" data-dir="1" title="Flytt ned">↓</button><button type="button" class="x" data-hide="fchead" title="Skjul FC-rating og belte">×</button></span>');
+  // hvert kort viser hvilken del av spillet det hører til (i stedet for gruppeoverskrifter)
+  document.querySelectorAll('[data-sec]').forEach(card => {
+    const head = card.matches('header.top') ? card : card.querySelector(':scope > .ch');
+    if (!head || head.querySelector(':scope > .kind')) return;
+    const [cls, txt] = CARD_KIND[card.dataset.sec] || ['fc', 'Fight club'];
+    head.insertAdjacentHTML('afterbegin', `<span class="kind ${cls}">${txt}</span>`);
+  });
+  const hidden = SECTIONS.filter(([k]) => !shown('sec:' + k));
+  $('hiddenBar').hidden = !hidden.length;
+  const hb = hidden.length ? `Skjult: ${hidden.map(([k, l]) => `<button class="chip" type="button" data-show-sec="${k}">+ ${esc(l)}</button>`).join('')}` : '';
+  if ($('hiddenBar').dataset.v !== hb) { $('hiddenBar').dataset.v = hb; $('hiddenBar').innerHTML = hb; }  // unngå evig løkke med MutationObserver
+}
+// ---------- Brettet: kortene i én rekkefølge, brede over hele siden, smale fordelt i to balanserte kolonner ----------
+// Smale kort som står etter hverandre deles på to kolonner (hvert kort i den korteste kolonnen), så det ikke blir tomrom.
+// Står et smalt kort alene, går det over hele bredden. Lagres per nettleser i gmBoard {order, size}.
+const BOARD_DEF = [['now', 'wide'], ['profile', 'half'], ['ach', 'half'], ['stats', 'wide'], ['econ', 'half'], ['auctions', 'half'], ['detective', 'half'], ['season', 'half'], ['luck', 'half'], ['gear', 'half'], ['notices', 'half'], ['nfamily', 'half'], ['ndiscuss', 'half'], ['ntest', 'half'], ['pick', 'wide'], ['fchead', 'wide'], ['chart', 'wide'],
+  ['goal', 'half'], ['week', 'half'], ['today', 'half'], ['recent', 'half'], ['opps', 'half']];
+const FIXED_WIDE = new Set(['fchead']);
+function loadBoard() {
+  let b = null; try { b = JSON.parse(localStorage.getItem('gmBoard') || 'null'); } catch {}
+  if (!b) {   // gammelt oppsett med soner: topp/bunn = bred, venstre/høyre = smal
+    let lay = null; try { lay = JSON.parse(localStorage.getItem('gmLayout') || 'null'); } catch {}
+    if (lay) {
+      b = {order: [], size: {}};
+      for (const z of ['g-top', 'g-l', 'g-r', 'g-bot', 'f-top', 'f-l', 'f-r', 'f-bot'])
+        for (const k of lay[z] || []) if (!b.order.includes(k)) { b.order.push(k); b.size[k] = /-(l|r)$/.test(z) ? 'half' : 'wide'; }
+    }
+  }
+  b = b || {order: [], size: {}};
+  BOARD_DEF.forEach(([k], i) => {   // nye kort settes inn etter kortet foran dem i standardrekkefølgen
+    if (b.order.includes(k)) return;
+    const prev = BOARD_DEF.slice(0, i).reverse().find(([p]) => b.order.includes(p));
+    b.order.splice(prev ? b.order.indexOf(prev[0]) + 1 : 0, 0, k);
+  });
+  b.order = b.order.filter(k => BOARD_DEF.some(([d]) => d === k));
+  return b;
+}
+let board = loadBoard();
+const saveBoard = () => localStorage.setItem('gmBoard', JSON.stringify(board));
+const sizeOf = k => FIXED_WIDE.has(k) ? 'wide' : board.size[k] || (BOARD_DEF.find(([d]) => d === k) || [])[1] || 'half';
+const cardEl = k => document.querySelector(`#board [data-sec="${k}"]`);
+const isVis = el => el && !el.hidden && !el.classList.contains('off') && el.getClientRects().length > 0;
+const narrowQ = matchMedia('(max-width: 860px)');
+let boardSig = '', boardPending = false;
+function layoutBoard(force) {
+  const root = $('board'); if (!root) return;
+  const narrow = narrowQ.matches, GAP = 20;
+  root.classList.add('measure');   // naturlige høyder, uten utfyllingen nederst i kolonnene
+  try { layoutInner(root, narrow, GAP, force); } finally { root.classList.remove('measure'); markFill(root); }
+}
+function markFill(root) {
+  root.querySelectorAll('.col').forEach(col => {
+    const last = [...col.children].filter(isVis).pop();
+    [...col.children].forEach(c => c.classList.toggle('colfill', c === last));
+  });
+  root.querySelectorAll(':scope > .colfill').forEach(c => c.classList.remove('colfill'));
+}
+function layoutInner(root, narrow, GAP, force) {
+  const blocks = []; let run = [];
+  const flush = () => {
+    if (!run.length) return;
+    const vis = run.filter(isVis);
+    if (narrow || vis.length < 2) run.forEach(el => blocks.push({one: el}));
+    else {
+      // fordel i rekkefølge: hvert kort i den korteste kolonnen
+      const h = [0, 0], cols = [[], []];
+      for (const el of run) { const c = !isVis(el) ? (cols[0].length <= cols[1].length ? 0 : 1) : h[0] <= h[1] ? 0 : 1; cols[c].push(el); if (isVis(el)) h[c] += el.offsetHeight + GAP; }
+      // nåværende fordeling (for å ikke flytte kort fram og tilbake ved små høydeendringer)
+      const cur = [0, 0]; let curOk = true;
+      for (const el of run) { const col = el.parentElement; if (!col.classList.contains('col')) { curOk = false; break; } if (isVis(el)) cur[col.dataset.c] += el.offsetHeight + GAP; }
+      blocks.push({cols, gain: curOk ? Math.max(...cur) - Math.max(...h) : Infinity});
+    }
+    run = [];
+  };
+  for (const k of board.order) { const el = cardEl(k); if (!el) continue; el.classList.toggle('wide', sizeOf(k) === 'wide'); if (sizeOf(k) === 'wide') { flush(); blocks.push({one: el}); } else run.push(el); }
+  flush();
+  const sig = blocks.map(b => b.one ? b.one.dataset.sec : '[' + b.cols.map(c => c.map(e => e.dataset.sec).join(',')).join('|') + ']').join(' ');
+  const shape = sig.replace(/\[([^\]]*)\]/g, (m, x) => '[' + x.replace(/\|/g, ',').split(',').sort().join(',') + ']');
+  const curShape = boardSig.replace(/\[([^\]]*)\]/g, (m, x) => '[' + x.replace(/\|/g, ',').split(',').sort().join(',') + ']');
+  if (!force && sig === boardSig) return;
+  if (!force && shape === curShape && blocks.every(b => b.one || b.gain < 80)) return;   // samme kort, liten gevinst: la dem stå
+  const act = document.activeElement;
+  if (!force && act && act !== document.body && root.contains(act)) { boardPending = true; return; }   // ikke flytt mens du skriver
+  const kids = blocks.map(b => {
+    if (b.one) return b.one;
+    const pair = document.createElement('div'); pair.className = 'pair';
+    b.cols.forEach((c, i) => { const col = document.createElement('div'); col.className = 'col'; col.dataset.c = i; col.append(...c); pair.append(col); });
+    return pair;
+  });
+  root.replaceChildren(...kids);
+  boardSig = sig; boardPending = false;
+}
+let boardRaf = 0;
+const relayout = force => { cancelAnimationFrame(boardRaf); boardRaf = requestAnimationFrame(() => layoutBoard(force)); };
+const ro = new ResizeObserver(() => relayout());
+document.querySelectorAll('#board [data-sec]').forEach(el => ro.observe(el));
+narrowQ.addEventListener('change', () => relayout(true));
+document.addEventListener('focusout', () => setTimeout(() => { if (boardPending) relayout(); }, 50));
+layoutBoard(true);
+function moveCard(k, dir) {
+  const vis = board.order.filter(x => x === k || isVis(cardEl(x)));
+  const i = vis.indexOf(k), j = i + dir; if (j < 0 || j >= vis.length) return;
+  board.order.splice(board.order.indexOf(k), 1);
+  board.order.splice(board.order.indexOf(vis[j]) + (dir > 0 ? 1 : 0), 0, k);
+  saveBoard(); layoutBoard(true); decorateCards(); cardEl(k).scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+let dragKey = null, dropAt = null;
+const ph = document.createElement('div'); ph.className = 'drop-ph';
+document.addEventListener('dragstart', e => {
+  const el = editing && e.target.closest && e.target.closest('#board [data-sec]'); if (!el) return;
+  dragKey = el.dataset.sec; el.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragKey);
+});
+document.addEventListener('dragend', () => {
+  document.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging')); ph.remove(); dragKey = null; dropAt = null;
+});
+document.addEventListener('dragover', e => {
+  if (!dragKey || !e.target.closest || !e.target.closest('#board')) return;
+  e.preventDefault();
+  let t = e.target.closest('[data-sec]');
+  if (!t || t.dataset.sec === dragKey) {   // i et mellomrom: nærmeste kort i høyden
+    const cards = board.order.map(cardEl).filter(c => isVis(c) && c.dataset.sec !== dragKey);
+    t = cards.reduce((best, c) => { const r = c.getBoundingClientRect(), d = Math.min(Math.abs(e.clientY - r.top), Math.abs(e.clientY - r.bottom)) + (e.clientX < r.left || e.clientX > r.right ? 400 : 0); return !best || d < best.d ? {c, d} : best; }, null)?.c;
+    if (!t) return;
+  }
+  const r = t.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+  dropAt = {k: t.dataset.sec, after};
+  after ? t.after(ph) : t.before(ph);
+});
+document.addEventListener('drop', e => {
+  if (!dragKey) return;
+  e.preventDefault(); e.stopPropagation();
+  if (dropAt && dropAt.k !== dragKey) {
+    board.order.splice(board.order.indexOf(dragKey), 1);
+    board.order.splice(board.order.indexOf(dropAt.k) + (dropAt.after ? 1 : 0), 0, dragKey);
+    saveBoard();
+  }
+  ph.remove(); dragKey = null; dropAt = null; layoutBoard(true); decorateCards();
+}, true);
+
+let decT = null, decorating = false;
+new MutationObserver(() => { if (!decorating) { decorating = true; try { decorateCards(); } finally { queueMicrotask(() => { decorating = false; }); } } }).observe(document.querySelector('main'), {childList: true, subtree: true});
+function rerenderAll() { applySections(); if (state) { lastProfSig = ''; render(state); } else if (gameG) renderGame(gameG); decorateCards(); }
+function setEditing(on) {
+  editing = on; document.body.classList.toggle('editing', on); $('editBar').hidden = !on; rerenderAll(); relayout(true);
+}
+$('editBtn').addEventListener('click', () => { if (location.hash === '#innstillinger') location.hash = ''; setEditing(true); });
+$('editDone').addEventListener('click', () => setEditing(false));
+const PRESETS = {
+  all: [],
+  compact: ['sec:profile', 'sec:ach', 'sec:stats', 'sec:econ', 'sec:season', 'sec:luck', 'sec:gear', 'sec:notices', 'sec:nfamily', 'sec:ndiscuss', 'sec:ntest', 'sec:chart', 'sec:week', 'sec:today', 'sec:opps', 'bank', 'bullets', 'points', 'Daglig oppdrag', 'Lotto', 'Sykehus'],
+  fc: ['sec:now', 'sec:profile', 'sec:ach', 'sec:stats', 'sec:econ', 'sec:auctions', 'sec:detective', 'sec:season', 'sec:luck', 'sec:gear', 'sec:notices', 'sec:nfamily', 'sec:ndiscuss', 'sec:ntest'],
+  game: ['sec:fchead', 'sec:chart', 'sec:goal', 'sec:week', 'sec:today', 'sec:recent', 'sec:opps'],
+};
+document.addEventListener('click', e => {
+  const t = e.target;
+  const mv = t.closest('[data-mv]');
+  if (mv) return moveCard(mv.dataset.mv, Number(mv.dataset.dir));
+  const sz = t.closest('[data-size]');
+  if (sz) { const k = sz.dataset.size; board.size[k] = sizeOf(k) === 'wide' ? 'half' : 'wide'; saveBoard(); layoutBoard(true); return decorateCards(); }
+  const col = t.closest('[data-col]');
+  if (col) { const k = col.dataset.col; collapsed.has(k) ? collapsed.delete(k) : collapsed.add(k); localStorage.setItem('gmCollapsed', JSON.stringify([...collapsed])); return decorateCards(); }
+  const hide = t.closest('[data-hide]');
+  if (hide) { gHide.add('sec:' + hide.dataset.hide); saveHide(); return rerenderAll(); }
+  const sh = t.closest('[data-show-sec]');
+  if (sh) { gHide.delete('sec:' + sh.dataset.showSec); saveHide(); return rerenderAll(); }
+  const pr = t.closest('[data-preset]');
+  if (pr) { gHide = new Set([...PRESETS[pr.dataset.preset], ...(pr.dataset.preset === 'all' ? [] : ['Daglig oppdrag'])]); collapsed.clear();
+    if (pr.dataset.preset === 'all' && (localStorage.getItem('gmBoard') || localStorage.getItem('gmLayout')) && confirm('Sette kortene tilbake på standardplassene og -størrelsene også?')) { localStorage.removeItem('gmBoard'); localStorage.removeItem('gmLayout'); saveHide(); localStorage.setItem('gmCollapsed', '[]'); return location.reload(); }
+    localStorage.setItem('gmCollapsed', '[]'); saveHide(); return rerenderAll(); }
+  if (editing) {
+    const el = t.closest('[data-hk]');
+    if (el && !t.closest('button, a, input')) { const k = el.dataset.hk; gHide.has(k) ? gHide.delete(k) : gHide.add(k); saveHide(); rerenderAll(); }
+  }
+});
+
+// ---------- Tilpass: hva som vises på hele siden (lagres i nettleseren) ----------
+const SECTIONS = [['now', 'Akkurat nå'], ['profile', 'Rank og level'], ['ach', 'Achievements'], ['stats', 'Statistikk'], ['econ', 'Eiendeler og inntekt'], ['auctions', 'Auksjoner'], ['detective', 'Detektiv'], ['season', 'Sesong'], ['luck', 'Lotto, poker og stemmer'], ['gear', 'Utstyr og status'], ['notices', 'Varsler fra spillet'], ['nfamily', 'Familie'], ['ndiscuss', 'Til diskusjon'], ['ntest', 'Klar til test'], ['pick', 'Anbefalt FC-kamp'], ['fchead', 'FC-rating og belte'], ['chart', 'Rating over tid'], ['goal', 'Veien til Proff/Mester'], ['week', 'Denne uka'], ['today', 'I dag i Fight club'], ['recent', 'Siste kamper'],
+  ['opps', 'Motstandere']];
+function applySections() {
+  document.querySelectorAll('[data-sec]').forEach(el => el.classList.toggle('off', !shown('sec:' + el.dataset.sec)));
+}
+function renderSettingsView() {
+  const g = gameG, tm = g && g.timers && g.timers.items ? g.timers : null;
+  const names = tm ? tm.items.map(it => chipKey(it.label)).filter(k => !/^FC /i.test(k))
+    : ['Kriminalitet', 'Utpressing', 'Biltyveri', 'Ran spiller', 'Fengsel', 'Reise', 'Lotto', 'Sykehus', 'Daglig oppdrag'];
+  const chipNames = ['FC kamp', 'FC trening', 'Utfordret', 'Drap', ...names];
+  const box = (k, label) => `<label><input type="checkbox" data-show="${esc(k)}" ${shown(k) ? 'checked' : ''}> ${esc(label)}</label>`;
+  put($('setView'), `<div><p>Deler av siden</p>${SECTIONS.map(([k, l]) => box('sec:' + k, l)).join('')}</div>
+    <div><p>Tall i «Akkurat nå»</p>${GSTATS.map(([k, l]) => box(k, l)).join('')}</div>
+    <div><p>Handlinger og status</p>${chipNames.map(k => box(k, k)).join('')}</div>`);
+}
+$('setView').addEventListener('change', e => {
+  const k = e.target.dataset && e.target.dataset.show; if (k == null) return;
+  e.target.checked ? gHide.delete(k) : gHide.add(k);
+  localStorage.setItem('gmHide', JSON.stringify([...gHide]));
+  applySections();
+  if (gameG) renderGame(gameG);
+});
+$('resetView').addEventListener('click', () => {
+  if (!confirm('Tilbakestille visningen i denne nettleseren?')) return;
+  gHide = new Set(HIDE_DEFAULT); ['gmHide', 'goalOpt', 'gmCollapsed', 'achN', 'chartRange', 'gmLayout', 'gmBoard', 'recentN'].forEach(k => localStorage.removeItem(k));
+  location.reload(); return;
+  collapsed.clear();
+  goalOpt = {...GOAL_DEF}; applySections(); renderSettingsView(); if (state) render(state);
+});
+function renderAccount() {
+  const g = state?.gm, f = g?.fighter;
+  put($('acct'), !g || !g.connected ? '<p class="muted" style="margin:0 0 4px">Ingen konto er koblet til. Koble til under for å hente tallene dine rett fra spillet.</p>'
+    : `<div class="acct">
+        <div><b>${esc(g.game?.profile?.user?.name || 'henter …')}</b><small>bruker i Gambino Mafia</small></div>
+        <div><b>${esc(f?.nick || '–')}</b><small>fighter i Fight club</small></div>
+        ${f?.level != null ? `<div><b>${f.level}</b><small>FC-level${f.beltName ? ' · ' + esc(f.beltName) : ''}</small></div>` : ''}
+        ${state.rating != null ? `<div><b>${state.rating}</b><small>${esc(state.league || 'rating')}</small></div>` : ''}
+        <div><b>${state.total.fights}</b><small>kamper lagret</small></div>
+        ${gameG?.city ? `<div><b>${esc(gameG.city)}</b><small>by</small></div>` : ''}
+      </div>`);
+}
+// Visning: oversikt eller innstillinger (#innstillinger)
+function route() {
+  const st = location.hash === '#innstillinger';
+  document.body.classList.toggle('view-settings', st);
+  $('settings').hidden = !st;
+  if (st) { renderSettingsView(); renderAccount(); renderAlerts(); if (state) renderGm(state.gm); window.scrollTo(0, 0); }
+}
+window.addEventListener('hashchange', route);
+route();
+setInterval(() => {
+  let redraw = false;
+  document.querySelectorAll('[data-until]').forEach(el => {
+    const left = Number(el.dataset.until) - Date.now() / 1000;
+    if (left > 0) el.querySelector('b').textContent = mmss(left); else redraw = true;
+  });
+  if (redraw && gameG) renderGame(gameG);
+}, 1000);
+
+// ---------- i dag i Fight club ----------
+let todayF = null;
+const mmss = sec => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60;
+  return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+function renderToday(f) {
+  todayF = f && f.daily ? f : null;
+  $('todayBox').hidden = !todayF;
+  if (!todayF) return;
+  const d = f.daily, c = f.cfg || {}, cd = f.cooldowns || {};
+  const nowG = Date.now() / 1000 + (f.clock_offset || 0);
+  const trainLeft = cd.trainReadyAt ? cd.trainReadyAt - nowG : 0;
+  const fightLeft = cd.fightReadyAt ? cd.fightReadyAt - nowG : 0;
+  const dayOver = d.trainingsLeft != null ? d.trainingsLeft <= 0 : (c.trainingsPerDay != null && d.trainingsDone >= c.trainingsPerDay);
+  const xpUsed = c.xpFightsPerDay != null && d.xpFightsLeft != null ? c.xpFightsPerDay - d.xpFightsLeft : null;
+  const roll = c.dayRolloverClock ? `nye kl. ${c.dayRolloverClock}` : '';
+  put($('todayBox'), `<div class="ch"><h2>I dag i Fight club</h2><span>${cd.goldenHour ? '<b class="win">Golden hour</b> · halv ventetid' : (d.allUsed ? 'Dagens bonuser er brukt' + (roll ? ', ' + roll : '') : '')}</span></div>
+    <div class="daygrid">
+      <div><b class="${f.xp_today > 0 ? 'win' : ''}">${f.xp_today == null ? '–' : '+' + nf.format(f.xp_today)}</b>
+        <small>XP i dag${f.xp_since ? ` (siden ${fmtTs(f.xp_since).split(' ')[1]})` : ''}</small></div>
+      <div><b>${d.trainingsDone ?? '–'}<span class="muted" style="font-size:16px"> / ${c.trainingsPerDay ?? '–'}</span></b>
+        <small>treninger${d.restedLeft > 0 ? ` · <span class="win">${d.restedLeft} uthvilt igjen (dobbel XP)</span>` : ''}</small></div>
+      <div><b class="${!dayOver && trainLeft <= 0 ? 'ready' : ''}" data-tick="train">${dayOver ? 'Ferdig' : trainLeft > 0 ? mmss(trainLeft) : 'Klar!'}</b>
+        <small>${dayOver ? 'trent ferdig, ' + (roll || 'i morgen') : 'neste trening' + (d.nextTrainXp ? ` (+${d.nextTrainXp} XP${d.nextTrainRested ? ', uthvilt' : ''})` : '')}</small></div>
+      <div><b>${xpUsed ?? '–'}<span class="muted" style="font-size:16px"> / ${c.xpFightsPerDay ?? '–'}</span></b>
+        <small>XP-kamper${c.fightXpWin ? ` (+${c.fightXpWin} S / +${c.fightXpLoss} T)` : ''}${d.firstWinAvailable ? ` · <span class="win">første seier: +${c.firstWinXp ?? '?'} XP</span>` : ''}</small></div>
+    </div>
+    <p style="margin:10px 0 0;font:600 18px/1.2 var(--cond)" class="${gameG?.actionReadyMenu !== false && fightLeft <= 0 && !(fcOpps(f) && fcOpps(f).length === 0) ? 'win' : 'muted'}" data-tick="fight">${gameG?.actionReadyMenu === false ? 'Du sitter inne og kan ikke slåss nå' : fightLeft > 0 ? `Klar til ny kamp om ${mmss(fightLeft)}` : fcOpps(f) && fcOpps(f).length === 0 ? 'Klar, men ingen motstandere ute nå' : `Klar til kamp!${fcOpps(f) ? ' ' + oppText(fcOpps(f).length) + ' ute' : ''}`}</p>`);
+}
+const seenWait = {fight: null, train: null};
+function renderAlerts() {
+  put($('setAlerts'), `<div class="alerts-toggle" style="margin-top:0">
+      <label><input type="checkbox" data-alert="fight" ${alertOn('fight') ? 'checked' : ''}> FightClub kamp (klar, ikke inne, noen ligger ute)</label>
+      <label><input type="checkbox" data-alert="train" ${alertOn('train') ? 'checked' : ''}> FightClub trening</label>
+      <label><input type="checkbox" data-alert="shot" ${alertOn('shot') ? 'checked' : ''}> Noen skjøt på deg</label>
+      <label><input type="checkbox" data-alert="auction" ${alertOn('auction') ? 'checked' : ''}> Auksjoner (noen byr over deg, under 30 min igjen, vunnet/solgt)</label>
+      <button class="btn" type="button" data-test="fight">Test kamp</button>
+      <button class="btn" type="button" data-test="train">Test trening</button>
+      ${!window.isSecureContext || !('Notification' in window) ? '' : Notification.permission !== 'granted' ? `<button class="btn" type="button" data-perm="1">${Notification.permission === 'denied' ? 'Skrivebordsvarsler er blokkert i nettleseren' : 'Slå på skrivebordsvarsler'}</button>` : ''}
+    </div>
+    <p class="muted" style="margin:8px 0 0;font-size:13px">${soundReady() ? 'Lyd er på.' : 'Klikk et sted på siden én gang for å slå på lyden.'}${!window.isSecureContext ? ' Skrivebordsvarsler krever https, så her brukes lyd og fanetittel.' : ''} Narko-varselet («du kan reise til Dubai») er alltid på.</p>`);
+}
+$('setAlerts').addEventListener('change', e => {
+  const k = e.target.dataset?.alert; if (!k) return;
+  localStorage.setItem('fcAlert_' + k, e.target.checked ? '1' : '0');
+});
+$('setAlerts').addEventListener('click', async e => {
+  const t = e.target.closest('[data-test]')?.dataset.test;
+  if (t) {
+    beep(t);
+    flashTitle((t === 'fight' ? 'FightClub kamp: Du kan slåss igjen!' : 'FightClub trening: Du kan trene igjen.') + ' (test)');
+    if (window.isSecureContext && 'Notification' in window && Notification.permission === 'granted')
+      new Notification(t === 'fight' ? 'FightClub kamp' : 'FightClub trening', {body: (t === 'fight' ? 'Du kan slåss igjen!' : 'Du kan trene igjen.') + ' (test)', tag: t});
+    return;
+  }
+  if (e.target.closest('[data-perm]') && Notification.permission === 'default') { await Notification.requestPermission(); renderAlerts(); }
+});
+// Nedtellingene går av seg selv hvert sekund; ved null tegnes kortet på nytt og det kommer varsel
+setInterval(() => {
+  if (!todayF) return;
+  const cd = todayF.cooldowns || {}, nowG = Date.now() / 1000 + (todayF.clock_offset || 0);
+  const t = document.querySelector('[data-tick="train"]'), fi = document.querySelector('[data-tick="fight"]');
+  const tl = (cd.trainReadyAt || 0) - nowG, fl = (cd.fightReadyAt || 0) - nowG;
+  const opps = fcOpps(todayF), noOpp = !!opps && opps.length === 0;
+  for (const [k, left] of [['fight', fl], ['train', tl]]) {
+    const el = document.querySelector(`[data-fc="${k}"]`); if (!el) continue;
+    const empty = k === 'fight' && noOpp;
+    el.classList.toggle('on', left <= 0 && !empty); el.classList.toggle('wait', !(left <= 0 && !empty));
+    el.querySelector('b').textContent = left > 0 ? mmss(left) : empty ? 'ingen ute' : 'Klar!';
+  }
+  if (t && t.textContent !== 'Ferdig') { if (tl > 0) t.textContent = mmss(tl); else if (t.textContent !== 'Klar!') renderToday(todayF); }
+  // Varsle i det nedtellingen når null (bare hvis vi så den gå, ikke ved innlasting når den alt er klar)
+  const confinedNow = isConfined();
+  const fightReady = !!cd.fightReadyAt && fl <= 0 && !noOpp && !confinedNow && !todayF.myPot;
+  if (!fightReady) seenWait.fight = cd.fightReadyAt || 0;      // vi har sett at du ikke var klar
+  else if (seenWait.fight !== null && alertOn('fight')) {
+    const bst = bestInLobby();
+    notifyFc('fight-' + cd.fightReadyAt, 'FightClub kamp', 'Du kan slåss igjen!' + (opps ? ` ${oppText(opps.length)} ute.` : '') + (bst ? ` Best: ${bst.name} (${sign1(bst.ev)}).` : ''), 'fight');
+  }
+  const dOver = todayF.daily && todayF.daily.trainingsLeft != null && todayF.daily.trainingsLeft <= 0;
+  if (cd.trainReadyAt && !dOver) {
+    if (tl > 0) seenWait.train = cd.trainReadyAt;
+    else if (seenWait.train === cd.trainReadyAt && !confinedNow && alertOn('train')) notifyFc('train-' + cd.trainReadyAt, 'FightClub trening', 'Du kan trene igjen.', 'train');
+  }
+  if (fi) { fi.textContent = confinedNow ? 'Du sitter inne og kan ikke slåss nå' : todayF.myPot ? `Du ligger ute med ${money(todayF.myPot.stake)} og venter på utfordrer` : fl > 0 ? `Klar til ny kamp om ${mmss(fl)}`
+      : noOpp ? 'Klar, men ingen motstandere ute nå' : `Klar til kamp!${opps ? ' ' + oppText(opps.length) + ' ute' : ''}`;
+    fi.className = fightReady ? 'win' : 'muted'; }
+}, 1000);
+
+// ---------- antibot-vakt ----------
+// Serveren stopper ALL henting ved første tegn på antibot (se gm_sync.py). Her: rødt felt på alle sider, alarmlyd,
+// blinkende fane og skrivebordsvarsel. Bare knappen her starter appen igjen, etter at du har løst sjekken i spillet selv.
+let abRepeat = null;
+function renderAntibot(g) {
+  const el = $('antibotBar');
+  const ab = g ? g.antibot : null;
+  const stopped = g && g.connected && g.paused && g.error && !ab;
+  if (!ab) { clearInterval(abRepeat); abRepeat = null; if (document.title.startsWith('⚠')) document.title = baseTitle; }
+  if (!ab && !stopped) { el.hidden = true; put(el, ''); return; }
+  el.hidden = false;
+  el.classList.toggle('warn', !ab);
+  if (!ab) {
+    put(el, `<b>Appen har stoppet all henting fra spillet</b><p>${esc(g.error)}</p>
+      <div class="gm-btns"><button class="btn primary" type="button" data-ab="sync">Synk nå</button></div>`);
+    return;
+  }
+  const when = ab.at ? new Date(ab.at * 1000).toLocaleString('nb-NO', {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : 'før siste omstart';
+  put(el, `<b>⚠ ANTIBOT: appen har stoppet ALL henting fra spillet</b>
+    <p>Spillet ba om antibot-sjekk ${esc(when)}${ab.why ? ` (${esc(ab.why)}${ab.path ? ', ' + esc(ab.path) : ''})` : ''}.
+      Appen sender ingenting til gambinomafia.no før du starter den igjen her. Gå til spillet og løs sjekken selv, med en gang.</p>
+    <div class="gm-btns"><a class="btn" href="https://gambinomafia.no/" target="_blank" rel="noopener">Åpne spillet</a>
+      <button class="btn primary" type="button" data-ab="solved">Jeg har løst sjekken i spillet, start appen igjen</button></div>`);
+  notifyOnce('antibot-' + (ab.at || 'gammel'), 'ANTIBOT i gambinomafia.no', 'Fight club-appen har stoppet. Løs sjekken i spillet selv.', 'antibot');
+  clearInterval(titleTimer);
+  document.title = '⚠ ANTIBOT: løs sjekken i spillet';
+  // Alarmen gjentas hvert 2. minutt til du har sett det (klikket eller trykket en tast på siden)
+  if (!abRepeat && abSeen !== ab.at) abRepeat = setInterval(() => {
+    if (!state?.gm?.antibot || abSeen === state.gm.antibot.at) { clearInterval(abRepeat); abRepeat = null; return; }
+    beep('antibot');
+  }, 120000);
+}
+let abSeen = null;   // tidspunktet for antibot-stoppen du har sett (klikket eller trykket en tast på siden etterpå)
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (state?.gm?.antibot) abSeen = state.gm.antibot.at; }, {capture: true}));
+$('antibotBar').addEventListener('click', async e => {
+  const a = e.target.closest('[data-ab]')?.dataset.ab; if (!a) return;
+  try {
+    if (a === 'solved') {
+      if (!confirm('Har du løst antibot-sjekken i spillet selv?\n\nAppen starter da igjen, rolig: høyst ' +
+        (state?.gm?.quota?.max ?? 20) + ' forespørsler per 10 minutter. Spør den om antibot igjen, stopper den på nytt.')) return;
+      render((await api('/api/gm/antibot-solved', {method: 'POST', body: JSON.stringify({confirm: 'løst'})})).state);
+    } else if (a === 'sync') {
+      render((await api('/api/gm/sync', {method: 'POST', body: '{}'})).state);
+    }
+    setTimeout(gmRefresh, 3000);
+  } catch (err) { alert(err.message); }
+});
+
+// ---------- knappen for spillets live-strøm ----------
+// Bare live-strømmen (/sse/LiveStream) slås av og på. Fight club, auksjoner og de andre sidene hentes som før,
+// og Fight club ikke oftere enn med live på. Valget lagres på serveren og huskes etter omstart.
+function renderLiveBtn(g) {
+  const b = $('liveBtn');
+  b.hidden = !g || !g.connected;
+  if (b.hidden) return;
+  const blocked = g.antibot || g.paused;
+  b.textContent = g.live_off ? 'Start live' : 'Stopp live';
+  b.classList.toggle('primary', !!g.live_off && !blocked);
+  b.disabled = !!g.live_off && !!blocked;
+  b.title = g.live_off
+    ? (blocked ? 'Appen er stoppet (se feltet øverst). Live kan slås på igjen når den går som vanlig.'
+      : 'Koble til spillets live-strøm igjen (nye kamper, penger, nedtellinger med en gang).')
+    : 'Koble fra spillets live-strøm. Fight club, auksjoner og de andre sidene hentes fortsatt, bare sjeldnere oppdatert.';
+}
+$('liveBtn').addEventListener('click', async () => {
+  const g = state?.gm; if (!g) return;
+  const b = $('liveBtn'); b.disabled = true;
+  try {
+    render((await api('/api/gm/live', {method: 'POST', body: JSON.stringify({on: !!g.live_off})})).state);
+    setTimeout(gmRefresh, 2500);
+  } catch (err) { alert(err.message); renderLiveBtn(state?.gm); }
+});
+
+// ---------- gambinomafia.no ----------
+let gmOpen = false;
+function renderGm(g) {
+  const el = $('gm');
+  if (!g) { el.hidden = true; return; }
+  el.hidden = false;
+  if (!g.connected) {
+    put(el, `<div class="gm-head"><b><span class="gm-dot"></span>Hent kamper fra gambinomafia.no</b>
+        </div>
+      ${true ? `<ol>
+        <li>Åpne Fight club i Firefox mens du er innlogget.</li>
+        <li>Trykk <b>F12</b> og velg fanen <b>Nettverk</b>. Last inn siden på nytt (F5).</li>
+        <li>Skriv <b>fightClub</b> i filterfeltet, høyreklikk på <b>state</b> og velg <b>Kopier verdi → Kopier som cURL</b>.</li>
+        <li>Lim inn under og trykk «Koble til». (Chrome/Edge: Kopier → «Copy as cURL (bash)». Firefox på Windows: både «Kopier som cURL (Windows)» og «(POSIX)» virker.) Innloggingen lagres bare på maskinen der Fight club kjører, og siden viser kontoen du er innlogget med.</li>
+        ${state?.gm?.fighter?.nick ? `<li>Bytter du til en annen konto enn ${esc(state.gm.game?.profile?.user?.name || state.gm.fighter.nick)}, blandes de nye kampene inn i den samme kamplisten.</li>` : ''}
+      </ol>
+      <textarea id="gmCurl" placeholder="curl 'https://gambinomafia.no/api/fightClub/state' …" spellcheck="false"></textarea>
+      <div class="gm-btns"><button class="btn primary" type="button" data-gm="connect">Koble til</button></div>` : ''}`);
+    return;
+  }
+  const dot = g.error && g.paused ? 'err' : 'on';
+  const when = g.running ? 'synker nå …' : g.last_sync ? `sist synket ${fmtTs(g.last_sync)}` : 'venter på første synk';
+  const added = g.last_added ? `, ${g.last_added} nye` : '';
+  put(el, `<div class="gm-head"><b><span class="gm-dot ${dot}"></span>gambinomafia.no</b>
+      <span class="muted">${g.paused ? 'stoppet' : (g.live === 'live' ? '<b class="win">LIVE</b> · ' : g.live === 'kobler til' ? 'kobler til live … · ' : '') + when + added}${g.total_remote ? ` · ${g.total_remote} kamper i spillet` : ''}</span></div>
+    ${g.error ? `<p class="gm-err">${esc(g.error)}</p>` : ''}
+    ${g.live_note && !g.paused ? `<p class="muted" style="margin:0;font-size:14px">${esc(g.live_note)}</p>` : ''}
+    ${g.quota ? `<p class="muted" style="margin:0;font-size:14px">Forespørsler til spillet siste 10 min: ${g.quota.used} av høyst ${g.quota.max} (minst ${g.quota.gap} s mellom hver). Live-strømmen og de ekstra sidene hentes bare mens denne siden er åpen.</p>` : ''}
+    <div class="gm-btns">
+      ${g.antibot ? '<span class="loss" style="font-size:14px">Stoppet av antibot-vakten. Se det røde feltet øverst.</span>' : `<button class="btn primary" type="button" data-gm="sync">Synk nå</button>
+      <button class="btn" type="button" data-gm="full">Hent hele historikken</button>`}
+      <button class="btn" type="button" data-gm="reconnect">Bytt konto / ny innlogging</button>
+      <button class="btn" type="button" data-gm="disconnect">Koble fra</button>
+
+    </div>`);
+}
+$('gm').addEventListener('click', async e => {
+  const a = e.target.closest('[data-gm]')?.dataset.gm; if (!a) return;
+  try {
+    if (a === 'toggle') { gmOpen = !gmOpen; return renderGm(state.gm); }
+    if (a === 'notify') { await Notification.requestPermission(); beep(); return renderGm(state.gm); }
+    if (a === 'reconnect') { return renderGm({connected: false}); }
+    if (a === 'connect') {
+      const curl = $('gmCurl').value.trim(); if (!curl) return;
+      gmOpen = false;
+      render((await api('/api/gm/connect', {method: 'POST', body: JSON.stringify({curl})})).state);
+    } else if (a === 'sync' || a === 'full') {
+      render((await api('/api/gm/sync', {method: 'POST', body: JSON.stringify({full: a === 'full'})})).state);
+    } else if (a === 'disconnect') {
+      if (!confirm('Koble fra gambinomafia.no? Innloggingen slettes fra serveren. Kampene blir liggende.')) return;
+      render((await api('/api/gm', {method: 'DELETE'})).state);
+    }
+    setTimeout(gmRefresh, 3000);
+  } catch (err) { alert(err.message); }
+});
+// Live: serveren sier fra med en gang noe er endret (ny kamp fra spillet, synkstatus)
+const sig = s => JSON.stringify({...s, now: null, gm: {...(s.gm || {}), next_in: null}});
+async function gmRefresh() {
+  if (document.activeElement?.id === 'gmCurl') return;
+  try { const s = await api('/api/state'); if (!state || sig(s) !== sig(state)) render(s); } catch {}
+}
+let live = null;
+function startLive() {
+  if (live) return;
+  live = new EventSource('/api/events');
+  live.addEventListener('change', gmRefresh);
+  live.addEventListener('open', gmRefresh);  // hent det vi kan ha gått glipp av ved ny tilkobling
+}
+startLive();
+// Reserve: er live-tilkoblingen nede, spør serveren hvert 3. sekund
+setInterval(() => { if (!document.hidden && (!live || live.readyState !== 1)) gmRefresh(); }, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) gmRefresh(); });
+</script>
+</body>
+</html>
